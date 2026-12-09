@@ -1,0 +1,66 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<response version="1.3">
+  <data num_results="6">
+    <METAR>
+      <raw_text>METAR VVCI 070000Z 05024G38KT 3000 +RA SCT010 BKN025 26/25 Q0996 NOSIG</raw_text>
+      <station_id>VVCI</station_id>
+      <observation_time>2024-09-07T00:00:00.000Z</observation_time>
+      <latitude>20.8230</latitude><longitude>106.7270</longitude>
+      <temp_c>26</temp_c><dewpoint_c>25</dewpoint_c>
+      <wind_dir_degrees>50</wind_dir_degrees><wind_speed_kt>24</wind_speed_kt>
+      <visibility_statute_mi>1.86</visibility_statute_mi><altim_in_hg>29.41</altim_in_hg>
+      <sky_condition sky_cover="SCT" cloud_base_ft_agl="1000"/>
+      <flight_category>MVFR</flight_category><metar_type>METAR</metar_type><elevation_m>4</elevation_m>
+    </METAR>
+    <METAR>
+      <raw_text>METAR VVCI 070030Z 05028G42KT 2500 +RA BKN008 OVC020 26/25 Q0994 NOSIG</raw_text>
+      <station_id>VVCI</station_id>
+      <observation_time>2024-09-07T00:30:00.000Z</observation_time>
+      <latitude>20.8230</latitude><longitude>106.7270</longitude>
+      <temp_c>26</temp_c><dewpoint_c>25</dewpoint_c>
+      <wind_dir_degrees>50</wind_dir_degrees><wind_speed_kt>28</wind_speed_kt>
+      <visibility_statute_mi>1.55</visibility_statute_mi><altim_in_hg>29.35</altim_in_hg>
+      <flight_category>IFR</flight_category><metar_type>METAR</metar_type><elevation_m>4</elevation_m>
+    </METAR>
+    <METAR>
+      <raw_text>METAR VVCI 070100Z 04032G48KT 1800 +TSRA BKN007 OVC018 25/25 Q0990 NOSIG</raw_text>
+      <station_id>VVCI</station_id>
+      <observation_time>2024-09-07T01:00:00.000Z</observation_time>
+      <latitude>20.8230</latitude><longitude>106.7270</longitude>
+      <temp_c>25</temp_c><dewpoint_c>25</dewpoint_c>
+      <wind_dir_degrees>40</wind_dir_degrees><wind_speed_kt>32</wind_speed_kt>
+      <visibility_statute_mi>1.12</visibility_statute_mi><altim_in_hg>29.23</altim_in_hg>
+      <flight_category>IFR</flight_category><metar_type>METAR</metar_type><elevation_m>4</elevation_m>
+    </METAR>
+    <METAR>
+      <raw_text>METAR VVCI 070100Z COR 04035G52KT 1500 +TSRA BKN006 OVC015 25/24 Q0989 NOSIG</raw_text>
+      <station_id>VVCI</station_id>
+      <observation_time>2024-09-07T01:00:00.000Z</observation_time>
+      <latitude>20.8230</latitude><longitude>106.7270</longitude>
+      <temp_c>25</temp_c><dewpoint_c>24</dewpoint_c>
+      <wind_dir_degrees>40</wind_dir_degrees><wind_speed_kt>35</wind_speed_kt>
+      <visibility_statute_mi>0.93</visibility_statute_mi><altim_in_hg>29.20</altim_in_hg>
+      <flight_category>IFR</flight_category><metar_type>METAR</metar_type><elevation_m>4</elevation_m>
+    </METAR>
+    <METAR>
+      <raw_text>METAR VVCI 070230Z 03030G44KT 2000 +RA BKN008 26/25 Q0992 NOSIG</raw_text>
+      <station_id>VVCI</station_id>
+      <observation_time>2024-09-07T02:30:00.000Z</observation_time>
+      <latitude>20.8230</latitude><longitude>106.7270</longitude>
+      <temp_c>26</temp_c><dewpoint_c>25</dewpoint_c>
+      <wind_dir_degrees>30</wind_dir_degrees><wind_speed_kt>30</wind_speed_kt>
+      <visibility_statute_mi>1.24</visibility_statute_mi><altim_in_hg>29.29</altim_in_hg>
+      <flight_category>IFR</flight_category><metar_type>METAR</metar_type><elevation_m>4</elevation_m>
+    </METAR>
+    <METAR>
+      <raw_text>METAR VVCI 070300Z 02026KT 4000 RA SCT012 BKN030 27/25 Q0995 NOSIG</raw_text>
+      <station_id>VVCI</station_id>
+      <observation_time>2024-09-07T03:00:00.000Z</observation_time>
+      <latitude>20.8230</latitude><longitude>106.7270</longitude>
+      <temp_c>27</temp_c><dewpoint_c>25</dewpoint_c>
+      <wind_dir_degrees>20</wind_dir_degrees><wind_speed_kt>26</wind_speed_kt>
+      <visibility_statute_mi>6+</visibility_statute_mi><altim_in_hg>29.38</altim_in_hg>
+      <flight_category>VFR</flight_category><metar_type>METAR</metar_type><elevation_m>4</elevation_m>
+    </METAR>
+  </data>
+</response>

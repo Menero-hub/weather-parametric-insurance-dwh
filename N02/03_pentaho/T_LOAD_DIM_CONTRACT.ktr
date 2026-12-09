@@ -1,0 +1,103 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>T_LOAD_DIM_CONTRACT</name>
+    <description>Doc hopdong_N02.xlsx (sheet HopDong), kiem tra rang buoc, nap DimContract (SCD1 Ten KH, SCD2 STBH)</description>
+    <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
+    <trans_version>1.0</trans_version>
+    <directory>/</directory>
+    <parameters/>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>Y</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <capture_step_performance>N</capture_step_performance>
+  </info>
+  <connection>
+    <name>PJICO_DWH</name>
+    <server>${DB_HOST}</server>
+    <type>MSSQLNATIVE</type>
+    <access>Native</access>
+    <database>${DB_NAME}</database>
+    <port>${DB_PORT}</port>
+    <username>${DB_USER}</username>
+    <password>${DB_PASS}</password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
+      <attribute><code>MSSQLUseIntegratedSecurity</code><attribute>false</attribute></attribute>
+      <attribute><code>MSSQL_DOUBLE_DECIMAL_SEPARATOR</code><attribute>N</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>${DB_PORT}</attribute></attribute>
+      <attribute><code>PRESERVE_RESERVED_WORD_CASE</code><attribute>Y</attribute></attribute>
+      <attribute><code>QUOTE_ALL_FIELDS</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>Excel Input HopDong</from><to>Validate Contract Rules</to><enabled>Y</enabled></hop>
+    <hop><from>Validate Contract Rules</from><to>Sort by NgayCapNhat</to><enabled>Y</enabled></hop>
+    <hop><from>Sort by NgayCapNhat</from><to>Upsert DimContract SCD12</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>Excel Input HopDong</name>
+    <type>ExcelInput</type>
+    <description>Doc sheet HopDong tu C:\staging\hopdong\inbox\*.xlsx</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>100</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Validate Contract Rules</name>
+    <type>FilterRows</type>
+    <description>Kiem tra NgayHetHan &gt;= NgayHieuLuc va MaDiem thuoc N02; dong loi -&gt; etl.RejectLog</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>320</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Sort by NgayCapNhat</name>
+    <type>SortRows</type>
+    <description>Sap xep theo SoHopDong, NgayCapNhat tang dan</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>540</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Upsert DimContract SCD12</name>
+    <type>DBProc</type>
+    <description>Goi etl.usp_UpsertDimContract (TC09)</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection><procedure>etl.usp_UpsertDimContract</procedure>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>760</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>

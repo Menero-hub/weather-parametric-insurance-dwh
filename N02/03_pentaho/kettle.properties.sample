@@ -1,0 +1,36 @@
+# ============================================================================
+# IS237 - PJICO DWH (Nhom N02) - Pentaho PDI 9.x kettle.properties.sample
+# Huong dan: Sao chep tep nay vao %USERPROFILE%\.kettle\kettle.properties
+#            va dien mat khau DB_PASS cua may cuc bo (KHONG commit mat khau!).
+# ============================================================================
+
+# Thu muc Staging (persistent staging)
+STAGING_ROOT=C:/staging
+CONFIG_LOCATIONS=C:/staging/_config/locations.csv
+CONFIG_PROVINCE_ABBR=C:/staging/_config/province_abbr.csv
+
+# Ket noi SQL Server Express (CSDL PJICO_DWH)
+DB_HOST=localhost
+DB_PORT=1433
+DB_INSTANCE=SQLEXPRESS
+DB_NAME=PJICO_DWH
+DB_USER=sa
+DB_PASS=
+
+# Tham so khoang lui Watermark (gio)
+LOOKBACK_OM_HOURS=72
+LOOKBACK_AWC_HOURS=24
+LOOKBACK_NP_HOURS=168
+
+# Tham so nap lich su (J_EXTRACT_HISTORY)
+HISTORY_START_YEAR=2021
+HISTORY_END_YEAR=2026
+
+# Tham so nghi giua cac lan goi API (ms) - tranh vuot gioi han IP Open-Meteo
+API_DELAY_MS=1200
+
+# Ma nhom va san bay neo
+GROUP_CODE=N02
+ANCHOR_ICAO=VVCI
+ANCHOR_LAT=20.8230
+ANCHOR_LONG=106.7270

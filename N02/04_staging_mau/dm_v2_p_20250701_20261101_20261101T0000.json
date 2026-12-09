@@ -1,0 +1,44 @@
+﻿[
+    {
+        "name":  "Thành phố Hà Nội",
+        "code":  1,
+        "division_type":  "thành phố trung ương",
+        "codename":  "thanh_pho_ha_noi",
+        "phone_code":  24
+    },
+    {
+        "name":  "Tỉnh Bắc Ninh",
+        "code":  24,
+        "division_type":  "tỉnh",
+        "codename":  "tinh_bac_ninh",
+        "phone_code":  222
+    },
+    {
+        "name":  "Thành phố Hải Phòng",
+        "code":  31,
+        "division_type":  "thành phố trung ương",
+        "codename":  "thanh_pho_hai_phong",
+        "phone_code":  225
+    },
+    {
+        "name":  "Tỉnh Hưng Yên",
+        "code":  33,
+        "division_type":  "tỉnh",
+        "codename":  "tinh_hung_yen",
+        "phone_code":  221
+    },
+    {
+        "name":  "Tỉnh Ninh Bình",
+        "code":  37,
+        "division_type":  "tỉnh",
+        "codename":  "tinh_ninh_binh",
+        "phone_code":  229
+    },
+    {
+        "name":  "Thành phố Huế",
+        "code":  46,
+        "division_type":  "thành phố trung ương",
+        "codename":  "thanh_pho_hue",
+        "phone_code":  234
+    }
+]

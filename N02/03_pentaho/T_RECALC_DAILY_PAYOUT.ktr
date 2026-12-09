@@ -1,0 +1,117 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>T_RECALC_DAILY_PAYOUT</name>
+    <description>Tinh lai FactWeatherDaily, FactPayoutEvent, FactContractCoverage va cap nhat etl.Watermark (chi gio khac NULL)</description>
+    <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
+    <trans_version>1.0</trans_version>
+    <directory>/</directory>
+    <parameters/>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>Y</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <capture_step_performance>N</capture_step_performance>
+  </info>
+  <connection>
+    <name>PJICO_DWH</name>
+    <server>${DB_HOST}</server>
+    <type>MSSQLNATIVE</type>
+    <access>Native</access>
+    <database>${DB_NAME}</database>
+    <port>${DB_PORT}</port>
+    <username>${DB_USER}</username>
+    <password>${DB_PASS}</password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
+      <attribute><code>MSSQLUseIntegratedSecurity</code><attribute>false</attribute></attribute>
+      <attribute><code>MSSQL_DOUBLE_DECIMAL_SEPARATOR</code><attribute>N</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>${DB_PORT}</attribute></attribute>
+      <attribute><code>PRESERVE_RESERVED_WORD_CASE</code><attribute>Y</attribute></attribute>
+      <attribute><code>QUOTE_ALL_FIELDS</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>Trigger Row</from><to>Recalc FactWeatherDaily</to><enabled>Y</enabled></hop>
+    <hop><from>Recalc FactWeatherDaily</from><to>Recalc FactPayoutEvent</to><enabled>Y</enabled></hop>
+    <hop><from>Recalc FactPayoutEvent</from><to>Recalc FactContractCoverage</to><enabled>Y</enabled></hop>
+    <hop><from>Recalc FactContractCoverage</from><to>Update Watermark (Non-NULL)</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>Trigger Row</name>
+    <type>RowGenerator</type>
+    <description>Tao 1 dong kich hoat</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>80</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Recalc FactWeatherDaily</name>
+    <type>DBProc</type>
+    <description>Goi etl.usp_RecalcWeatherDaily (&lt;20 gio de NULL)</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection><procedure>etl.usp_RecalcWeatherDaily</procedure>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>260</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Recalc FactPayoutEvent</name>
+    <type>DBProc</type>
+    <description>Goi etl.usp_RecalcPayoutEvents (MUA, NANG, tran 100% STBH)</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection><procedure>etl.usp_RecalcPayoutEvents</procedure>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>470</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Recalc FactContractCoverage</name>
+    <type>DBProc</type>
+    <description>[Nang cao #22] Goi etl.usp_RecalcContractCoverage</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection><procedure>etl.usp_RecalcContractCoverage</procedure>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>680</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Update Watermark (Non-NULL)</name>
+    <type>ExecSQL</type>
+    <description>Cap nhat etl.Watermark = MAX(ObservationUtc) co Temperature_C IS NOT NULL</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection><sql>UPDATE w SET LastDataUtc = mx.MaxUtc, UpdatedAt = SYSUTCDATETIME() FROM etl.Watermark w JOIN (SELECT s.SourceCode, l.LocationCode, MAX(f.ObservationUtc) AS MaxUtc FROM core.FactWeatherHourly f JOIN core.DimSource s ON s.SourceKey=f.SourceKey JOIN core.DimLocation l ON l.LocationKey=f.LocationKey WHERE f.Temperature_C IS NOT NULL GROUP BY s.SourceCode, l.LocationCode) mx ON mx.SourceCode = CASE WHEN w.SourceCode='AWC' THEN 'METAR' ELSE w.SourceCode END AND (mx.LocationCode = w.LocationCode OR w.LocationCode = 'VVCI');</sql>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>900</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>

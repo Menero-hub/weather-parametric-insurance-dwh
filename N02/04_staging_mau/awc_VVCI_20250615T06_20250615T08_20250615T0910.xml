@@ -1,0 +1,45 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<response version="1.3">
+  <data num_results="4">
+    <METAR>
+      <raw_text>METAR VVCI 150600Z 14008KT 9999 FEW025 38/25 Q1004 NOSIG</raw_text>
+      <station_id>VVCI</station_id>
+      <observation_time>2025-06-15T06:00:00.000Z</observation_time>
+      <latitude>20.8230</latitude><longitude>106.7270</longitude>
+      <temp_c>38</temp_c><dewpoint_c>25</dewpoint_c>
+      <wind_dir_degrees>140</wind_dir_degrees><wind_speed_kt>8</wind_speed_kt>
+      <visibility_statute_mi>6+</visibility_statute_mi><altim_in_hg>29.65</altim_in_hg>
+      <flight_category>VFR</flight_category><metar_type>METAR</metar_type><elevation_m>4</elevation_m>
+    </METAR>
+    <METAR>
+      <raw_text>METAR VVCI 150700Z 15010KT 9999 FEW030 39/24 Q1003 NOSIG</raw_text>
+      <station_id>VVCI</station_id>
+      <observation_time>2025-06-15T07:00:00.000Z</observation_time>
+      <latitude>20.8230</latitude><longitude>106.7270</longitude>
+      <temp_c>39</temp_c><dewpoint_c>24</dewpoint_c>
+      <wind_dir_degrees>150</wind_dir_degrees><wind_speed_kt>10</wind_speed_kt>
+      <visibility_statute_mi>6+</visibility_statute_mi><altim_in_hg>29.62</altim_in_hg>
+      <flight_category>VFR</flight_category><metar_type>METAR</metar_type><elevation_m>4</elevation_m>
+    </METAR>
+    <METAR>
+      <raw_text>METAR VVCI 150700Z COR 15011KT 9999 FEW030 39/25 Q1003 NOSIG</raw_text>
+      <station_id>VVCI</station_id>
+      <observation_time>2025-06-15T07:00:00.000Z</observation_time>
+      <latitude>20.8230</latitude><longitude>106.7270</longitude>
+      <temp_c>39</temp_c><dewpoint_c>25</dewpoint_c>
+      <wind_dir_degrees>150</wind_dir_degrees><wind_speed_kt>11</wind_speed_kt>
+      <visibility_statute_mi>6+</visibility_statute_mi><altim_in_hg>29.62</altim_in_hg>
+      <flight_category>VFR</flight_category><metar_type>METAR</metar_type><elevation_m>4</elevation_m>
+    </METAR>
+    <METAR>
+      <raw_text>METAR VVCI 150800Z 15009KT 9999 SCT030 38/25 Q1003 NOSIG</raw_text>
+      <station_id>VVCI</station_id>
+      <observation_time>2025-06-15T08:00:00.000Z</observation_time>
+      <latitude>20.8230</latitude><longitude>106.7270</longitude>
+      <temp_c>38</temp_c><dewpoint_c>25</dewpoint_c>
+      <wind_dir_degrees>150</wind_dir_degrees><wind_speed_kt>9</wind_speed_kt>
+      <visibility_statute_mi>6+</visibility_statute_mi><altim_in_hg>29.62</altim_in_hg>
+      <flight_category>VFR</flight_category><metar_type>METAR</metar_type><elevation_m>4</elevation_m>
+    </METAR>
+  </data>
+</response>

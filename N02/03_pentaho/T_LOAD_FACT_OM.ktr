@@ -1,0 +1,117 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>T_LOAD_FACT_OM</name>
+    <description>Bien doi Open-Meteo JSON (mang song song, km/h -&gt; m/s, UTC -&gt; UTC+7), khu trung noi lo, upsert FactWeatherHourly</description>
+    <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
+    <trans_version>1.0</trans_version>
+    <directory>/</directory>
+    <parameters/>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>Y</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <capture_step_performance>N</capture_step_performance>
+  </info>
+  <connection>
+    <name>PJICO_DWH</name>
+    <server>${DB_HOST}</server>
+    <type>MSSQLNATIVE</type>
+    <access>Native</access>
+    <database>${DB_NAME}</database>
+    <port>${DB_PORT}</port>
+    <username>${DB_USER}</username>
+    <password>${DB_PASS}</password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
+      <attribute><code>MSSQLUseIntegratedSecurity</code><attribute>false</attribute></attribute>
+      <attribute><code>MSSQL_DOUBLE_DECIMAL_SEPARATOR</code><attribute>N</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>${DB_PORT}</attribute></attribute>
+      <attribute><code>PRESERVE_RESERVED_WORD_CASE</code><attribute>Y</attribute></attribute>
+      <attribute><code>QUOTE_ALL_FIELDS</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>JSON Input OM</from><to>Convert Units &amp; UTC+7</to><enabled>Y</enabled></hop>
+    <hop><from>Convert Units &amp; UTC+7</from><to>Sort &amp; Unique Grain</to><enabled>Y</enabled></hop>
+    <hop><from>Sort &amp; Unique Grain</from><to>Lookup DimLocation &amp; Flag</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup DimLocation &amp; Flag</from><to>Upsert FactWeatherHourly</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>JSON Input OM</name>
+    <type>JsonInput</type>
+    <description>Doc mang song song time, temperature_2m, relative_humidity_2m, precipitation, wind_speed_10m</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>80</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Convert Units &amp; UTC+7</name>
+    <type>Janino</type>
+    <description>wind/3.6, tach DateKey/HourKey VN, loc gio tuong lai</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>250</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Sort &amp; Unique Grain</name>
+    <type>Unique</type>
+    <description>Lop 2: Khu trung theo (DateKey, HourKey, LocationCode, Source)</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>430</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Lookup DimLocation &amp; Flag</name>
+    <type>DBLookup</type>
+    <description>Tra LocationKey theo ngay hieu luc + Combination lookup DimDataFlag</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>620</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Upsert FactWeatherHourly</name>
+    <type>DBProc</type>
+    <description>Lop 3: Goi etl.usp_UpsertWeatherHourly (khong ghi de NULL)</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection><procedure>etl.usp_UpsertWeatherHourly</procedure>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>830</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>

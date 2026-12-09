@@ -1,0 +1,131 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>T_EXTRACT_OM</name>
+    <description>Doc locations.csv, goi API Open-Meteo (nghi &gt;= 1s/diem), luu inbox, tinh SHA-1 ghi etl.FileLog</description>
+    <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
+    <trans_version>1.0</trans_version>
+    <directory>/</directory>
+    <parameters/>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>N</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <capture_step_performance>N</capture_step_performance>
+  </info>
+  <connection>
+    <name>PJICO_DWH</name>
+    <server>${DB_HOST}</server>
+    <type>MSSQLNATIVE</type>
+    <access>Native</access>
+    <database>${DB_NAME}</database>
+    <port>${DB_PORT}</port>
+    <username>${DB_USER}</username>
+    <password>${DB_PASS}</password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
+      <attribute><code>MSSQLUseIntegratedSecurity</code><attribute>false</attribute></attribute>
+      <attribute><code>MSSQL_DOUBLE_DECIMAL_SEPARATOR</code><attribute>N</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>${DB_PORT}</attribute></attribute>
+      <attribute><code>PRESERVE_RESERVED_WORD_CASE</code><attribute>Y</attribute></attribute>
+      <attribute><code>QUOTE_ALL_FIELDS</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>Read locations.csv</from><to>Build OM URL &amp; Filename</to><enabled>Y</enabled></hop>
+    <hop><from>Build OM URL &amp; Filename</from><to>Delay 1.2s</to><enabled>Y</enabled></hop>
+    <hop><from>Delay 1.2s</from><to>HTTP Client OM</to><enabled>Y</enabled></hop>
+    <hop><from>HTTP Client OM</from><to>Calc SHA-1 Hash</to><enabled>Y</enabled></hop>
+    <hop><from>Calc SHA-1 Hash</from><to>Log etl.FileLog</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>Read locations.csv</name>
+    <type>CsvInput</type>
+    <description>Doc danh sach 4 diem N02</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <filename>${CONFIG_LOCATIONS}</filename><separator>,</separator><header>Y</header>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>100</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Build OM URL &amp; Filename</name>
+    <type>Janino</type>
+    <description>Dung URL Open-Meteo va ten tep chuan UTC</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>280</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Delay 1.2s</name>
+    <type>Delay</type>
+    <description>Nghi &gt;= 1s tranh vuot gioi han IP Open-Meteo</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <timeout>1200</timeout><scaletime>milliseconds</scaletime>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>460</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>HTTP Client OM</name>
+    <type>HTTP</type>
+    <description>Tai JSON Open-Meteo (HTTP 200 -&gt; inbox, loi -&gt; error)</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>620</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Calc SHA-1 Hash</name>
+    <type>Calculator</type>
+    <description>Tinh ma bam SHA-1 cho Lop 1 chong trung</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>780</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Log etl.FileLog</name>
+    <type>TableOutput</type>
+    <description>Ghi etl.FileLog (UNIQUE SourceCode, FileHash)</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection><schema>etl</schema><table>FileLog</table>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>940</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>

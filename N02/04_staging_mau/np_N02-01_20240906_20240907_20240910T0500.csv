@@ -1,0 +1,37 @@
+﻿-BEGIN HEADER-
+NASA/POWER Source Native Resolution Hourly Data
+Dates (month/day/year): 09/06/2024 through 09/07/2024 in UTC
+Location: latitude  20.8560   longitude 106.6830
+Elevation from MERRA-2: Average for 0.5 x 0.625 degree lat/lon region = 4.82 meters
+The value for missing source data that cannot be computed or is outside of the sources availability range: -999
+Parameter(s):
+T2M            MERRA-2 Temperature at 2 Meters (C)
+RH2M           MERRA-2 Relative Humidity at 2 Meters (%)
+PRECTOTCORR    MERRA-2 Precipitation Corrected (mm/hour)
+WS10M          MERRA-2 Wind Speed at 10 Meters (m/s)
+-END HEADER-
+YEAR,MO,DY,HR,T2M,RH2M,PRECTOTCORR,WS10M
+2024,9,6,17,24.6,92.4,3.9,10.2
+2024,9,6,18,25,93.3,5.8,12.62
+2024,9,6,19,25.37,94.2,7.6,14.78
+2024,9,6,20,25.69,95.1,10.9,16.43
+2024,9,6,21,25.95,96,13.7,17.39
+2024,9,6,22,26.12,96.9,17.5,17.57
+2024,9,6,23,26.2,92.4,21.2,16.93
+2024,9,7,0,26.17,93.3,18.8,15.55
+2024,9,7,1,26.05,94.2,14.9,13.58
+2024,9,7,2,25.84,95.1,11.4,11.24
+2024,9,7,3,25.56,96,8.8,8.79
+2024,9,7,4,25.21,96.9,6.7,6.49
+2024,9,7,5,24.83,92.4,4.9,4.6
+2024,9,7,6,24.43,93.3,3.6,3.33
+2024,9,7,7,24.04,94.2,2.2,2.81
+2024,9,7,8,23.69,95.1,1.5,3.1
+2024,9,7,9,23.39,96,1.1,4.18
+2024,9,7,10,23.17,96.9,0.8,5.92
+2024,9,7,11,23.04,92.4,0.5,8.13
+2024,9,7,12,23,93.3,0.3,10.57
+2024,9,7,13,23.07,94.2,0.2,12.97
+2024,9,7,14,23.23,95.1,0.1,15.06
+2024,9,7,15,23.47,96,0,16.62
+2024,9,7,16,23.79,96.9,0,17.47

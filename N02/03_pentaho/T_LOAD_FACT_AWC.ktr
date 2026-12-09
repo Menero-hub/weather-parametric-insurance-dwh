@@ -1,0 +1,131 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>T_LOAD_FACT_AWC</name>
+    <description>Bien doi AWC XML (loc cot thua, knot -&gt; m/s, Magnus RH, phat hien COR), nap FactMetarReport va upsert FactWeatherHourly</description>
+    <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
+    <trans_version>1.0</trans_version>
+    <directory>/</directory>
+    <parameters/>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>Y</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <capture_step_performance>N</capture_step_performance>
+  </info>
+  <connection>
+    <name>PJICO_DWH</name>
+    <server>${DB_HOST}</server>
+    <type>MSSQLNATIVE</type>
+    <access>Native</access>
+    <database>${DB_NAME}</database>
+    <port>${DB_PORT}</port>
+    <username>${DB_USER}</username>
+    <password>${DB_PASS}</password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
+      <attribute><code>MSSQLUseIntegratedSecurity</code><attribute>false</attribute></attribute>
+      <attribute><code>MSSQL_DOUBLE_DECIMAL_SEPARATOR</code><attribute>N</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>${DB_PORT}</attribute></attribute>
+      <attribute><code>PRESERVE_RESERVED_WORD_CASE</code><attribute>Y</attribute></attribute>
+      <attribute><code>QUOTE_ALL_FIELDS</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>XML Input AWC</from><to>Convert &amp; Magnus RH</to><enabled>Y</enabled></hop>
+    <hop><from>Convert &amp; Magnus RH</from><to>Insert FactMetarReport</to><enabled>Y</enabled></hop>
+    <hop><from>Convert &amp; Magnus RH</from><to>Sort &amp; Dedup METAR</to><enabled>Y</enabled></hop>
+    <hop><from>Sort &amp; Dedup METAR</from><to>Lookup Dims (4 N02 pts)</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup Dims (4 N02 pts)</from><to>Upsert FactWeatherHourly</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>XML Input AWC</name>
+    <type>getXMLData</type>
+    <description>Doc the /response/data/METAR, bo altim/sky/flight_category/visibility</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>80</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Convert &amp; Magnus RH</name>
+    <type>Janino</type>
+    <description>wind*0.514444, tinh RH theo Magnus, co IsCor tu raw_text</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>250</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Insert FactMetarReport</name>
+    <type>InsertUpdate</type>
+    <description>[Nang cao #18] Luu toan bo ban tin goc + COR vao core.FactMetarReport</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection><schema>core</schema><table>FactMetarReport</table>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>430</xloc><yloc>60</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Sort &amp; Dedup METAR</name>
+    <type>Unique</type>
+    <description>Lop 2: Uu tien phut 00 &gt; 30; cung phut uu tien COR moi nhat</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>430</xloc><yloc>180</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Lookup Dims (4 N02 pts)</name>
+    <type>DBLookup</type>
+    <description>Anh xa VVCI sang 4 diem N02 theo ngay hieu luc</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>630</xloc><yloc>180</yloc><draw>Y</draw></GUI>
+  </step>  <step>
+    <name>Upsert FactWeatherHourly</name>
+    <type>DBProc</type>
+    <description>Lop 3: Goi etl.usp_UpsertWeatherHourly (COR cap nhat DataFlagKey)</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection><procedure>etl.usp_UpsertWeatherHourly</procedure>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>840</xloc><yloc>180</yloc><draw>Y</draw></GUI>
+  </step>
+</transformation>

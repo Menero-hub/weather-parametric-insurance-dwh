@@ -1,0 +1,216 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<job>
+  <name>J_LOAD_CORE</name>
+  <description>ETL2: Nap Core theo thu tu bat buoc: Dim truoc -&gt; FactHourly -&gt; FactDaily &amp; FactPayoutEvent -&gt; Cap nhat Watermark &amp; di chuyen processed</description>
+  <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
+  <job_version>1.0</job_version>
+  <directory>/</directory>
+  <created_user>N02</created_user>
+  <created_date>2026/11/07 08:00:00.000</created_date>
+  <modified_user>N02</modified_user>
+  <modified_date>2026/11/07 08:00:00.000</modified_date>
+  <parameters/>
+  <connection>
+    <name>PJICO_DWH</name>
+    <server>${DB_HOST}</server>
+    <type>MSSQLNATIVE</type>
+    <access>Native</access>
+    <database>${DB_NAME}</database>
+    <port>${DB_PORT}</port>
+    <username>${DB_USER}</username>
+    <password>${DB_PASS}</password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
+      <attribute><code>MSSQLUseIntegratedSecurity</code><attribute>false</attribute></attribute>
+      <attribute><code>MSSQL_DOUBLE_DECIMAL_SEPARATOR</code><attribute>N</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>${DB_PORT}</attribute></attribute>
+      <attribute><code>PRESERVE_RESERVED_WORD_CASE</code><attribute>Y</attribute></attribute>
+      <attribute><code>QUOTE_ALL_FIELDS</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>Y</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+    </attributes>
+  </connection>
+  <entries>
+    <entry>
+      <name>START</name>
+      <description>Bat dau</description>
+      <type>SPECIAL</type>
+      <attributes/>
+      <start>Y</start><dummy>N</dummy>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>60</xloc>
+      <yloc>160</yloc>
+      <attributes_kjc/>
+    </entry>    <entry>
+      <name>T_LOAD_DIM_LOCATION</name>
+      <description>Lam sach, lam giau ma tinh v1/v2, tinh Haversine, SCD 1/2/3</description>
+      <type>TRANS</type>
+      <attributes/>
+      <filename>${Internal.Entry.Current.Directory}/T_LOAD_DIM_LOCATION.ktr</filename>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>200</xloc>
+      <yloc>160</yloc>
+      <attributes_kjc/>
+    </entry>    <entry>
+      <name>T_LOAD_DIM_CONTRACT</name>
+      <description>Doc hopdong_N02.xlsx, SCD1 ten KH, SCD2 STBH</description>
+      <type>TRANS</type>
+      <attributes/>
+      <filename>${Internal.Entry.Current.Directory}/T_LOAD_DIM_CONTRACT.ktr</filename>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>360</xloc>
+      <yloc>160</yloc>
+      <attributes_kjc/>
+    </entry>    <entry>
+      <name>T_LOAD_FACT_OM</name>
+      <description>Nap OM JSON (transactional, 5 lop chong trung)</description>
+      <type>TRANS</type>
+      <attributes/>
+      <filename>${Internal.Entry.Current.Directory}/T_LOAD_FACT_OM.ktr</filename>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>520</xloc>
+      <yloc>80</yloc>
+      <attributes_kjc/>
+    </entry>    <entry>
+      <name>T_LOAD_FACT_AWC</name>
+      <description>Nap AWC XML (uu tien 00/30, COR, Magnus RH, FactMetarReport)</description>
+      <type>TRANS</type>
+      <attributes/>
+      <filename>${Internal.Entry.Current.Directory}/T_LOAD_FACT_AWC.ktr</filename>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>520</xloc>
+      <yloc>160</yloc>
+      <attributes_kjc/>
+    </entry>    <entry>
+      <name>T_LOAD_FACT_IEM</name>
+      <description>Nap IEM CSV (Lich su, khong ghi de Dinh ky)</description>
+      <type>TRANS</type>
+      <attributes/>
+      <filename>${Internal.Entry.Current.Directory}/T_LOAD_FACT_IEM.ktr</filename>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>520</xloc>
+      <yloc>240</yloc>
+      <attributes_kjc/>
+    </entry>    <entry>
+      <name>T_LOAD_FACT_NP</name>
+      <description>Nap NP CSV (header dong, -999 -&gt; NULL, du lieu ve muon)</description>
+      <type>TRANS</type>
+      <attributes/>
+      <filename>${Internal.Entry.Current.Directory}/T_LOAD_FACT_NP.ktr</filename>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>680</xloc>
+      <yloc>160</yloc>
+      <attributes_kjc/>
+    </entry>    <entry>
+      <name>T_RECALC_DAILY_PAYOUT</name>
+      <description>Tinh lai FactWeatherDaily, FactPayoutEvent, FactContractCoverage, Watermark</description>
+      <type>TRANS</type>
+      <attributes/>
+      <filename>${Internal.Entry.Current.Directory}/T_RECALC_DAILY_PAYOUT.ktr</filename>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>850</xloc>
+      <yloc>160</yloc>
+      <attributes_kjc/>
+    </entry>    <entry>
+      <name>Success</name>
+      <description>Hoan thanh</description>
+      <type>SUCCESS</type>
+      <attributes/>
+      
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>1010</xloc>
+      <yloc>160</yloc>
+      <attributes_kjc/>
+    </entry>  </entries>
+  <hops>
+    <hop>
+      <from>START</from>
+      <to>T_LOAD_DIM_LOCATION</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>Y</unconditional>
+    </hop>    <hop>
+      <from>T_LOAD_DIM_LOCATION</from>
+      <to>T_LOAD_DIM_CONTRACT</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>    <hop>
+      <from>T_LOAD_DIM_CONTRACT</from>
+      <to>T_LOAD_FACT_OM</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>    <hop>
+      <from>T_LOAD_FACT_OM</from>
+      <to>T_LOAD_FACT_AWC</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>    <hop>
+      <from>T_LOAD_FACT_AWC</from>
+      <to>T_LOAD_FACT_IEM</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>    <hop>
+      <from>T_LOAD_FACT_IEM</from>
+      <to>T_LOAD_FACT_NP</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>    <hop>
+      <from>T_LOAD_FACT_NP</from>
+      <to>T_RECALC_DAILY_PAYOUT</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>    <hop>
+      <from>T_RECALC_DAILY_PAYOUT</from>
+      <to>Success</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>  </hops>
+  <notepads/>
+</job>

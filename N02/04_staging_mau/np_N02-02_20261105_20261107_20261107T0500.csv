@@ -1,0 +1,14 @@
+﻿-BEGIN HEADER-
+NASA/POWER Source Native Resolution Hourly Data
+Dates (month/day/year): 11/05/2026 through 11/07/2026 in UTC
+Location: latitude  20.9400   longitude 106.3310
+The value for missing source data that cannot be computed or is outside of the sources availability range: -999
+Parameter(s): T2M, RH2M, PRECTOTCORR, WS10M
+-END HEADER-
+YEAR,MO,DY,HR,T2M,RH2M,PRECTOTCORR,WS10M
+2026,11,5,0,24.12,88.40,0.00,2.31
+2026,11,5,1,25.04,84.15,0.12,2.55
+2026,11,5,2,26.18,79.90,0.00,2.80
+2026,11,6,21,-999.0,-999.0,-999.0,-999.0
+2026,11,6,22,-999.0,-999.0,-999.0,-999.0
+2026,11,6,23,-999.0,-999.0,-999.0,-999.0

@@ -1,0 +1,5 @@
+LocationCode,LocationName,Lat,Long,StationIcao,ProvinceNameRaw
+N02-01,Hải Phòng – Lê Chân,20.856,106.683,VVCI,TP. Hải Phòng
+N02-02,Hải Dương,20.940,106.331,VVCI,Hải Dương
+N02-03,Thái Bình,20.447,106.336,VVCI,Thái Bình
+N02-04,Nam Định,20.434,106.177,VVCI,Nam Định

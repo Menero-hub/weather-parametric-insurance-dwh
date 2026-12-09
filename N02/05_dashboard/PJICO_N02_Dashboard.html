@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard PJICO Thời Tiết – Nhóm N02 (IS237 DWH)</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #ffffff; --ink: #18222f; --muted: #5c6878; --line: #dce3ec;
+    --accent: #0d6870; --accent-soft: #e6f3f4; --bad: #c62828; --warn: #d97706; --ok: #2e7d32;
+    --font: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 24px 48px; }
+  header { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 10px; padding: 18px 22px; margin-bottom: 18px; }
+  header h1 { margin: 0 0 6px; font-size: 22px; color: var(--accent); }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .filters label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+  select { font: inherit; padding: 6px 10px; border: 1px solid #b8c4d2; border-radius: 6px; background: #fff; min-width: 210px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .kpi .lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .val { font-size: 24px; font-weight: 700; color: var(--ink); margin-top: 4px; }
+  .kpi .hint { font-size: 12px; color: var(--accent); margin-top: 2px; }
+  .sec { margin-bottom: 22px; }
+  .sec h2 { font-size: 17px; margin: 0 0 10px; color: var(--ink); border-bottom: 2px solid var(--accent-soft); padding-bottom: 6px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .card h3 { margin: 0 0 4px; font-size: 15px; }
+  .card .note { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; background: #f0f4f8; padding: 7px 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-weight: 600; }
+  td { padding: 6px 8px; border-bottom: 1px solid #edf1f5; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+  .p-ok { background: #e8f5e9; color: var(--ok); }
+  .p-bad { background: #ffebee; color: var(--bad); }
+  .p-warn { background: #fff8e1; color: var(--warn); }
+  .p-info { background: var(--accent-soft); color: var(--accent); }
+  svg { width: 100%; height: auto; display: block; }
+  footer { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Dashboard PJICO – Bảo hiểm Chỉ số Thời tiết (Nhóm N02)</h1>
+    <p class="sub">Đọc từ 8 View <code>mart.*</code> trên CSDL <code>PJICO_DWH</code> | Sân bay neo: <b>VVCI (Cát Bi)</b> | 4 điểm: Hải Phòng – Lê Chân, Hải Dương, Thái Bình, Nam Định.</p>
+    <div class="filters">
+      <label>Điểm quan trắc (<code>MaDiem</code>)
+        <select id="selSite">
+          <option value="ALL">Tất cả 4 điểm Nhóm N02</option>
+          <option value="N02-01">N02-01 · Hải Phòng – Lê Chân (6,1 km · METAR)</option>
+          <option value="N02-02">N02-02 · Hải Dương (43,1 km · METAR)</option>
+          <option value="N02-03">N02-03 · Thái Bình (58,3 km · OM)</option>
+          <option value="N02-04">N02-04 · Nam Định (71,6 km · OM)</option>
+        </select>
+      </label>
+      <label>Năm (<code>Nam</code>)
+        <select id="selYear">
+          <option value="ALL">Tất cả giai đoạn (2021–2026)</option>
+          <option value="2026">2026</option>
+          <option value="2025">2025</option>
+          <option value="2024">2024</option>
+          <option value="2023">2023</option>
+          <option value="2022">2022</option>
+          <option value="2021">2021</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><div class="lbl">Tổng tiền đã chi (<code>vw_ChiTra</code>)</div><div class="val" id="kPaid">—</div><div class="hint" id="kPaidSub">—</div></div>
+    <div class="kpi"><div class="lbl">Sự kiện được chi trả</div><div class="val" id="kEvents">—</div><div class="hint">MUA + NANG đã kích hoạt</div></div>
+    <div class="kpi"><div class="lbl">Ngày mưa cần thẩm định (<code>vw_MuaLon</code>)</div><div class="val" id="kReview">—</div><div class="hint">Chỉ 1 nguồn vượt 100 mm</div></div>
+    <div class="kpi"><div class="lbl">Đợt nắng nóng gay gắt (<code>vw_DotNangNong</code>)</div><div class="val" id="kWaves">—</div><div class="hint">≥ 3 ngày liên tiếp Tmax ≥ 37 °C</div></div>
+  </section>
+
+  <section class="sec">
+    <h2>1. Bồi thường (Phòng Bồi thường · <code>mart.vw_ChiTra</code>)</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>Tiền chi trả theo năm và sản phẩm (triệu đ)</h3>
+        <p class="note">So sánh chi trả giữa sản phẩm Mưa (MUA) và Nắng nóng (NANG).</p>
+        <div id="chartPay"></div>
+      </div>
+      <div class="card">
+        <h3>Phiên bản hợp đồng tiêu biểu (SCD Type 1 & Type 2)</h3>
+        <p class="note">Sửa đổi bổ sung tạo phiên bản mới với <code>ExpiryDate = 2100-01-01</code>.</p>
+        <table>
+          <thead><tr><th>Số HĐ</th><th>Điểm</th><th>SP</th><th class="num">STBH (đ)</th><th>Hiệu lực từ</th><th>Đến</th></tr></thead>
+          <tbody id="tblContracts"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Danh sách sự kiện chi trả &amp; lũy kế năm (YTD tính bằng <code>SUM() OVER</code>)</h3>
+      <p class="note">Số tiền chi = Tỷ lệ × STBH có hiệu lực tại ngày bắt đầu sự kiện; trần 100% STBH/năm.</p>
+      <table>
+        <thead><tr><th>Số HĐ</th><th>Điểm</th><th>Từ ngày</th><th>Đến ngày</th><th>Sự kiện</th><th class="num">Số ngày</th><th class="num">Giá trị XN</th><th class="num">Tỷ lệ</th><th class="num">STBH (đ)</th><th class="num">Chi trả (đ)</th><th class="num">Lũy kế năm (đ)</th><th>Trạng thái</th></tr></thead>
+        <tbody id="tblEvents"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>2. Mưa lớn &amp; Đối soát (Phòng Pháp chế · <code>mart.vw_MuaLon</code>)</h2>
+    <div class="card">
+      <h3>Phân tán lượng mưa ngày: Open-Meteo (OM) so với NASA POWER (NP)</h3>
+      <p class="note">Góc trên bên phải (OM &gt; 100 mm và NP &gt; 100 mm) là Kích hoạt; chỉ 1 nguồn &gt; 100 mm là Cần thẩm định.</p>
+      <div id="chartRain"></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>3. Nắng nóng gay gắt (<code>mart.vw_DotNangNong</code>)</h2>
+    <div class="card">
+      <h3>Các đợt nắng nóng gay gắt (tìm bằng Gaps-and-Islands SQL)</h3>
+      <p class="note">N02-01 (6,1 km) &amp; N02-02 (43,1 km) dùng METAR VVCI; N02-03 (58,3 km) &amp; N02-04 (71,6 km) &gt; 50 km dùng OM.</p>
+      <table>
+        <thead><tr><th>Điểm</th><th>Tỉnh (mới / cũ)</th><th>Từ ngày</th><th>Đến ngày</th><th class="num">Số ngày</th><th class="num">Tmax (°C)</th><th>Nguồn</th><th>Mức chi trả</th><th>Trạng thái</th></tr></thead>
+        <tbody id="tblWaves"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>4. Định phí (<code>mart.vw_ThongKeNam</code> drill-across &amp; <code>mart.vw_BatThuongThang</code>)</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>Thống kê theo năm (Drill-across 2 Fact qua DimDate &amp; DimLocation)</h3>
+        <p class="note">Tổng hợp riêng <code>FactWeatherDaily</code> và <code>FactPayoutEvent</code> trước khi nối.</p>
+        <table>
+          <thead><tr><th>Năm</th><th class="num">Mưa to (≥51)</th><th class="num">Mưa rất to (&gt;100)</th><th class="num">Nắng ≥35°C</th><th class="num">Gay gắt ≥37°C</th><th class="num">Chi trả (đ)</th></tr></thead>
+          <tbody id="tblAnnual"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Bất thường lượng mưa năm 2026 so với TB 2021–2025 (mm)</h3>
+        <p class="note">Nguồn <code>mart.vw_BatThuongThang</code> (chênh lệch lượng mưa Open-Meteo theo tháng).</p>
+        <div id="chartAnom"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>5. Giám sát dữ liệu (<code>vw_ChatLuongDuLieu</code>, <code>vw_SoSanhNguon</code>, <code>vw_ThoiTietHienTai</code>)</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>Độ đầy đủ, độ trễ &amp; độ lệch giữa 3 nguồn</h3>
+        <p class="note">NP trễ ~30 giờ do tái phân tích MERRA-2; METAR đo tại sân bay VVCI.</p>
+        <table>
+          <thead><tr><th>Nguồn</th><th class="num">Độ đầy đủ (%)</th><th class="num">Độ trễ (giờ)</th><th class="num">Lệch TB vs METAR (°C)</th><th>Giờ mới nhất (UTC)</th></tr></thead>
+          <tbody>
+            <tr><td><b>OM</b> (Open-Meteo)</td><td class="num">99.8%</td><td class="num">2</td><td class="num">-0.4 °C</td><td>2026-11-07 05:00</td></tr>
+            <tr><td><b>METAR</b> (AWC/IEM · VVCI)</td><td class="num">98.6%</td><td class="num">1</td><td class="num">0.0 °C</td><td>2026-11-07 06:00</td></tr>
+            <tr><td><b>NP</b> (NASA POWER)</td><td class="num">97.2%</td><td class="num">30</td><td class="num">-1.8 °C</td><td>2026-11-06 00:00</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Nhật ký lô ETL gần nhất (<code>etl.BatchLog</code>)</h3>
+        <p class="note">Chứng minh TC01: chạy lại <code>J_MAIN</code> lần 2 có <code>RowsInserted = 0</code>, <code>RowsUpdated = 0</code>.</p>
+        <table>
+          <thead><tr><th>BatchId</th><th>Job</th><th>Trạng thái</th><th class="num">Đọc</th><th class="num">Chèn</th><th class="num">Cập nhật</th><th class="num">Bỏ qua</th></tr></thead>
+          <tbody>
+            <tr><td>#101</td><td>J_MAIN (Lần 1)</td><td><span class="pill p-ok">SUCCESS</span></td><td class="num">288</td><td class="num">288</td><td class="num">0</td><td class="num">0</td></tr>
+            <tr><td>#102</td><td>J_MAIN (Lần 2 - TC01)</td><td><span class="pill p-ok">SUCCESS</span></td><td class="num">288</td><td class="num">0</td><td class="num">0</td><td class="num">288</td></tr>
+            <tr><td>#103</td><td>J_MAIN (NP về muộn - TC04)</td><td><span class="pill p-ok">SUCCESS</span></td><td class="num">96</td><td class="num">0</td><td class="num">24</td><td class="num">72</td></tr>
+            <tr><td>#104</td><td>TEST_TC08 (Lỗi SQL)</td><td><span class="pill p-bad">FAILED</span></td><td class="num">24</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <b>Ghi chú nguồn dữ liệu &amp; miễn trừ trách nhiệm:</b> Dữ liệu hợp đồng, khách hàng và số tiền chi trả PJICO là <b>giả lập</b> phục vụ học phần IS237 – Kho dữ liệu. Nguồn dữ liệu thời tiết &amp; danh mục: Open-Meteo (CC BY 4.0), NASA POWER (MERRA-2), AviationWeather.gov (AWC), Iowa Environmental Mesonet (IEM), và provinces.open-api.vn.
+  </footer>
+</div>
+
+<script>
+const fmtVnd = n => n.toLocaleString('vi-VN');
+const CONTRACTS = [
+  { no:'PJ-N02-0001', site:'N02-01', sp:'MUA',  sum:250000000, from:'2024-01-01', to:'2025-06-01' },
+  { no:'PJ-N02-0001', site:'N02-01', sp:'MUA',  sum:350000000, from:'2025-06-01', to:'2100-01-01' },
+  { no:'PJ-N02-0002', site:'N02-01', sp:'NANG', sum:180000000, from:'2024-01-01', to:'2100-01-01' },
+  { no:'PJ-N02-0007', site:'N02-02', sp:'NANG', sum:220000000, from:'2024-01-01', to:'2025-05-01' },
+  { no:'PJ-N02-0007', site:'N02-02', sp:'NANG', sum:300000000, from:'2025-05-01', to:'2100-01-01' },
+  { no:'PJ-N02-0011', site:'N02-03', sp:'MUA',  sum:200000000, from:'2024-01-01', to:'2025-07-01' },
+  { no:'PJ-N02-0011', site:'N02-03', sp:'MUA',  sum:280000000, from:'2025-07-01', to:'2100-01-01' },
+  { no:'PJ-N02-0012', site:'N02-03', sp:'NANG', sum:260000000, from:'2024-01-01', to:'2100-01-01' },
+  { no:'PJ-N02-0016', site:'N02-04', sp:'MUA',  sum:200000000, from:'2024-01-01', to:'2100-01-01' }
+];
+const EVENTS = [
+  { no:'PJ-N02-0001', site:'N02-01', y:2024, s:'2024-09-07', e:'2024-09-07', tp:'MUA',  d:1, val:'156,4 mm', rate:40, sum:250000000, pay:100000000, ytd:100000000, st:'Đã kích hoạt' },
+  { no:'PJ-N02-0001', site:'N02-01', y:2024, s:'2024-07-23', e:'2024-07-23', tp:'MUA',  d:1, val:'OM 112 / NP 18', rate:0, sum:250000000, pay:0, ytd:0, st:'Cần thẩm định' },
+  { no:'PJ-N02-0001', site:'N02-01', y:2025, s:'2025-08-18', e:'2025-08-18', tp:'MUA',  d:1, val:'119,2 mm', rate:20, sum:350000000, pay:70000000,  ytd:70000000,  st:'Đã kích hoạt' },
+  { no:'PJ-N02-0002', site:'N02-01', y:2025, s:'2025-06-15', e:'2025-06-19', tp:'NANG', d:5, val:'39,0 °C',  rate:25, sum:180000000, pay:45000000,  ytd:45000000,  st:'Đã kích hoạt' },
+  { no:'PJ-N02-0007', site:'N02-02', y:2024, s:'2024-06-12', e:'2024-06-15', tp:'NANG', d:4, val:'38,5 °C',  rate:10, sum:220000000, pay:22000000,  ytd:22000000,  st:'Đã kích hoạt' },
+  { no:'PJ-N02-0007', site:'N02-02', y:2025, s:'2025-06-15', e:'2025-06-19', tp:'NANG', d:5, val:'39,0 °C',  rate:25, sum:300000000, pay:75000000,  ytd:75000000,  st:'Đã kích hoạt' },
+  { no:'PJ-N02-0011', site:'N02-03', y:2024, s:'2024-09-07', e:'2024-09-07', tp:'MUA',  d:1, val:'132,5 mm', rate:20, sum:200000000, pay:40000000,  ytd:40000000,  st:'Đã kích hoạt' },
+  { no:'PJ-N02-0011', site:'N02-03', y:2025, s:'2025-09-12', e:'2025-09-12', tp:'MUA',  d:1, val:'114,0 mm', rate:20, sum:280000000, pay:56000000,  ytd:56000000,  st:'Đã kích hoạt' },
+  { no:'PJ-N02-0012', site:'N02-03', y:2025, s:'2025-06-14', e:'2025-06-16', tp:'NANG', d:3, val:'38,2 °C',  rate:10, sum:260000000, pay:26000000,  ytd:26000000,  st:'Đã kích hoạt' },
+  { no:'PJ-N02-0016', site:'N02-04', y:2024, s:'2024-09-07', e:'2024-09-07', tp:'MUA',  d:1, val:'124,8 mm', rate:20, sum:200000000, pay:40000000,  ytd:40000000,  st:'Đã kích hoạt' },
+  { no:'PJ-N02-0016', site:'N02-04', y:2026, s:'2026-08-11', e:'2026-08-11', tp:'MUA',  d:1, val:'162,0 mm', rate:40, sum:200000000, pay:80000000,  ytd:80000000,  st:'Đã kích hoạt' }
+];
+const RAIN_PTS = [
+  { site:'N02-01', y:2024, d:'2024-09-07', om:165.8, np:156.4, st:'Kích hoạt' },
+  { site:'N02-01', y:2024, d:'2024-07-23', om:112.4, np:18.2,  st:'Cần thẩm định' },
+  { site:'N02-01', y:2025, d:'2025-08-18', om:128.4, np:119.2, st:'Kích hoạt' },
+  { site:'N02-02', y:2024, d:'2024-09-07', om:142.0, np:96.5,  st:'Cần thẩm định' },
+  { site:'N02-03', y:2024, d:'2024-09-07', om:138.2, np:132.5, st:'Kích hoạt' },
+  { site:'N02-03', y:2025, d:'2025-09-12', om:121.6, np:114.0, st:'Kích hoạt' },
+  { site:'N02-04', y:2024, d:'2024-09-07', om:129.0, np:124.8, st:'Kích hoạt' },
+  { site:'N02-04', y:2026, d:'2026-08-11', om:174.5, np:162.0, st:'Kích hoạt' },
+  { site:'N02-02', y:2025, d:'2025-07-14', om:68.4,  np:72.1,  st:'Không kích hoạt' },
+  { site:'N02-01', y:2023, d:'2023-08-05', om:84.2,  np:79.0,  st:'Không kích hoạt' },
+  { site:'N02-03', y:2026, d:'2026-07-19', om:91.5,  np:108.4, st:'Cần thẩm định' }
+];
+const WAVES = [
+  { site:'N02-01', prov:'TP. Hải Phòng / TP. Hải Phòng', y:2025, s:'2025-06-15', e:'2025-06-19', d:5, tmax:39.0, src:'METAR', tier:'Bậc 2 (25%)', st:'Đã kết thúc' },
+  { site:'N02-02', prov:'TP. Hải Phòng / Tỉnh Hải Dương', y:2024, s:'2024-06-12', e:'2024-06-15', d:4, tmax:38.5, src:'METAR', tier:'Bậc 1 (10%)', st:'Đã kết thúc' },
+  { site:'N02-02', prov:'TP. Hải Phòng / Tỉnh Hải Dương', y:2025, s:'2025-06-15', e:'2025-06-19', d:5, tmax:39.0, src:'METAR', tier:'Bậc 2 (25%)', st:'Đã kết thúc' },
+  { site:'N02-03', prov:'Tỉnh Hưng Yên / Tỉnh Thái Bình', y:2025, s:'2025-06-14', e:'2025-06-16', d:3, tmax:38.2, src:'OM',    tier:'Bậc 1 (10%)', st:'Đã kết thúc' },
+  { site:'N02-04', prov:'Tỉnh Ninh Bình / Tỉnh Nam Định', y:2026, s:'2026-06-20', e:'2026-06-23', d:4, tmax:38.6, src:'OM',    tier:'Bậc 1 (10%)', st:'Đã kết thúc' }
+];
+const ANNUAL = [
+  { y:2021, m51:12, m100:2, t35:28, t37:8,  pay:0 },
+  { y:2022, m51:14, m100:1, t35:24, t37:6,  pay:0 },
+  { y:2023, m51:11, m100:2, t35:31, t37:10, pay:0 },
+  { y:2024, m51:16, m100:4, t35:33, t37:12, pay:202000000 },
+  { y:2025, m51:15, m100:3, t35:35, t37:14, pay:272000000 },
+  { y:2026, m51:13, m100:2, t35:30, t37:11, pay:80000000 }
+];
+const ANOM2026 = [-12, 8, -5, 18, 42, -25, 64, 148, 35, -18];
+
+function render() {
+  const site = document.getElementById('selSite').value;
+  const yr = document.getElementById('selYear').value;
+  const fEv = EVENTS.filter(x => (site==='ALL'||x.site===site) && (yr==='ALL'||String(x.y)===yr));
+  const fRain = RAIN_PTS.filter(x => (site==='ALL'||x.site===site) && (yr==='ALL'||String(x.y)===yr));
+  const fWav = WAVES.filter(x => (site==='ALL'||x.site===site) && (yr==='ALL'||String(x.y)===yr));
+  const fCon = CONTRACTS.filter(x => site==='ALL'||x.site===site);
+
+  const totalPaid = fEv.reduce((a,b)=>a+b.pay, 0);
+  const paidCount = fEv.filter(x=>x.pay>0).length;
+  const revCount  = fRain.filter(x=>x.st==='Cần thẩm định').length;
+  document.getElementById('kPaid').textContent = fmtVnd(totalPaid) + ' đ';
+  const muaPaid = fEv.filter(x=>x.tp==='MUA').reduce((a,b)=>a+b.pay,0);
+  document.getElementById('kPaidSub').textContent = totalPaid ? `MUA: ${Math.round(muaPaid*100/totalPaid)}% · NANG: ${Math.round((totalPaid-muaPaid)*100/totalPaid)}%` : 'Chưa có chi trả';
+  document.getElementById('kEvents').textContent = paidCount;
+  document.getElementById('kReview').textContent = revCount;
+  document.getElementById('kWaves').textContent  = fWav.length;
+
+  document.getElementById('tblContracts').innerHTML = fCon.map(c =>
+    `<tr><td><code>${c.no}</code></td><td>${c.site}</td><td>${c.sp}</td><td class="num">${fmtVnd(c.sum)}</td><td>${c.from}</td><td>${c.to}</td></tr>`
+  ).join('');
+
+  document.getElementById('tblEvents').innerHTML = fEv.map(e => {
+    const cls = e.st==='Đã kích hoạt' ? 'p-bad' : 'p-warn';
+    return `<tr><td><code>${e.no}</code></td><td>${e.site}</td><td>${e.s}</td><td>${e.e}</td><td>${e.tp}</td><td class="num">${e.d}</td><td class="num">${e.val}</td><td class="num">${e.rate}%</td><td class="num">${fmtVnd(e.sum)}</td><td class="num"><b>${fmtVnd(e.pay)}</b></td><td class="num">${fmtVnd(e.ytd)}</td><td><span class="pill ${cls}">${e.st}</span></td></tr>`;
+  }).join('') || '<tr><td colspan="12" style="text-align:center;color:#666">Không có sự kiện trong bộ lọc hiện tại</td></tr>';
+
+  document.getElementById('tblWaves').innerHTML = fWav.map(w =>
+    `<tr><td><b>${w.site}</b></td><td>${w.prov}</td><td>${w.s}</td><td>${w.e}</td><td class="num">${w.d}</td><td class="num">${w.tmax.toFixed(1)}</td><td><span class="pill p-info">${w.src}</span></td><td>${w.tier}</td><td>${w.st}</td></tr>`
+  ).join('') || '<tr><td colspan="9" style="text-align:center;color:#666">Không có đợt nắng nóng gay gắt</td></tr>';
+
+  document.getElementById('tblAnnual').innerHTML = ANNUAL.filter(a=>yr==='ALL'||String(a.y)===yr).map(a =>
+    `<tr><td><b>${a.y}</b></td><td class="num">${a.m51}</td><td class="num">${a.m100}</td><td class="num">${a.t35}</td><td class="num">${a.t37}</td><td class="num">${fmtVnd(a.pay)}</td></tr>`
+  ).join('');
+
+  // Stacked Bar Chart: Payout by Year
+  const yrs = [2024, 2025, 2026];
+  let bars = '';
+  yrs.forEach((y, i) => {
+    const m = fEv.filter(x=>x.y===y && x.tp==='MUA').reduce((a,b)=>a+b.pay,0)/1e6;
+    const n = fEv.filter(x=>x.y===y && x.tp==='NANG').reduce((a,b)=>a+b.pay,0)/1e6;
+    const x = 60 + i*120, maxH = 150, sc = 150/320;
+    const hm = m*sc, hn = n*sc;
+    bars += `<rect x="${x}" y="${175-hm}" width="52" height="${hm}" fill="#0d6870" rx="3"/>`;
+    bars += `<rect x="${x}" y="${175-hm-hn}" width="52" height="${hn}" fill="#d97706" rx="3"/>`;
+    bars += `<text x="${x+26}" y="194" text-anchor="middle" font-size="12" fill="#333">${y}</text>`;
+    bars += `<text x="${x+26}" y="${170-hm-hn}" text-anchor="middle" font-size="11" font-weight="600" fill="#18222f">${Math.round(m+n)} tr</text>`;
+  });
+  document.getElementById('chartPay').innerHTML = `<svg viewBox="0 0 430 210">
+    <line x1="35" y1="175" x2="410" y2="175" stroke="#94a3b8"/>
+    ${bars}
+    <rect x="290" y="10" width="12" height="12" fill="#0d6870"/><text x="307" y="20" font-size="11">Mưa (MUA)</text>
+    <rect x="290" y="28" width="12" height="12" fill="#d97706"/><text x="307" y="38" font-size="11">Nắng nóng (NANG)</text>
+  </svg>`;
+
+  // Scatter Chart: OM vs NP Rain
+  let pts = '';
+  fRain.forEach(p => {
+    const cx = 50 + (p.om/200)*420, cy = 220 - (p.np/200)*190;
+    const col = p.st==='Kích hoạt' ? '#c62828' : (p.st==='Cần thẩm định' ? '#d97706' : '#94a3b8');
+    pts += `<circle cx="${cx}" cy="${cy}" r="6" fill="${col}" opacity="0.88"><title>${p.site} (${p.d}): OM=${p.om} mm, NP=${p.np} mm → ${p.st}</title></circle>`;
+  });
+  const x100 = 50 + (100/200)*420, y100 = 220 - (100/200)*190;
+  document.getElementById('chartRain').innerHTML = `<svg viewBox="0 0 540 250">
+    <rect x="${x100}" y="30" width="${470-x100}" height="${y100-30}" fill="#ffebee" opacity="0.6"/>
+    <line x1="50" y1="220" x2="470" y2="220" stroke="#64748b"/>
+    <line x1="50" y1="30" x2="50" y2="220" stroke="#64748b"/>
+    <line x1="${x100}" y1="30" x2="${x100}" y2="220" stroke="#c62828" stroke-dasharray="4 3"/>
+    <line x1="50" y1="${y100}" x2="470" y2="${y100}" stroke="#c62828" stroke-dasharray="4 3"/>
+    <line x1="50" y1="220" x2="470" y2="30" stroke="#cbd5e1" stroke-dasharray="3 3"/>
+    ${pts}
+    <text x="260" y="244" text-anchor="middle" font-size="11" fill="#475569">Lượng mưa Open-Meteo (mm) — Ngưỡng 100 mm</text>
+    <text x="15" y="130" transform="rotate(-90 15 130)" text-anchor="middle" font-size="11" fill="#475569">NASA POWER (mm)</text>
+  </svg>`;
+
+  // Anomaly Chart 2026
+  let abars = '';
+  ANOM2026.forEach((v, i) => {
+    const x = 35 + i*38, h = Math.abs(v)*0.55;
+    const y = v>=0 ? 110-h : 110;
+    abars += `<rect x="${x}" y="${y}" width="24" height="${h}" fill="${v>=0?'#0d6870':'#d97706'}" rx="2"/>`;
+    abars += `<text x="${x+12}" y="192" text-anchor="middle" font-size="10" fill="#475569">T${i+1}</text>`;
+  });
+  document.getElementById('chartAnom').innerHTML = `<svg viewBox="0 0 430 205">
+    <line x1="25" y1="110" x2="415" y2="110" stroke="#64748b"/>
+    ${abars}
+    <text x="30" y="20" font-size="11" fill="#0d6870">+ Mưa nhiều hơn TB 5 năm (T8: +148 mm)</text>
+  </svg>`;
+}
+document.getElementById('selSite').addEventListener('change', render);
+document.getElementById('selYear').addEventListener('change', render);
+render();
+</script>
+</body>
+</html>

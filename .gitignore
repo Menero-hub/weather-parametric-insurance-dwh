@@ -1,0 +1,8 @@
+﻿# Bao mat: tuyet doi khong push kettle.properties that chua mat khau
+kettle.properties
+*.log
+_video_work/
+node_modules/
+*.tmp
+.DS_Store
+Thumbs.db
