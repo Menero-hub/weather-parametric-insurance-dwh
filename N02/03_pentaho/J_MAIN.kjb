@@ -1,14 +1,14 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <job>
   <name>J_MAIN</name>
   <description>Job chinh: Goi lan luot ETL1 (AWC, Daily, Ref) -&gt; ETL2 (Load Core); khong dung khi 1 nguon loi</description>
   <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
-  <job_version>1.0</job_version>
+  <job_version>2.0</job_version>
   <directory>/</directory>
   <created_user>N02</created_user>
-  <created_date>2026/11/07 08:00:00.000</created_date>
+  <created_date>2026/12/16 08:00:00.000</created_date>
   <modified_user>N02</modified_user>
-  <modified_date>2026/11/07 08:00:00.000</modified_date>
+  <modified_date>2026/12/16 08:00:00.000</modified_date>
   <parameters/>
   <connection>
     <name>PJICO_DWH</name>
@@ -49,7 +49,8 @@
       <xloc>80</xloc>
       <yloc>160</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>Log Batch START</name>
       <description>Ghi etl.BatchLog RUNNING</description>
       <type>SQL</type>
@@ -61,7 +62,8 @@
       <xloc>220</xloc>
       <yloc>160</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>J_EXTRACT_AWC</name>
       <description>ETL1: Tai METAR AWC</description>
       <type>JOB</type>
@@ -73,7 +75,8 @@
       <xloc>380</xloc>
       <yloc>80</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>J_EXTRACT_DAILY</name>
       <description>ETL1: Tai OM va NP</description>
       <type>JOB</type>
@@ -85,7 +88,8 @@
       <xloc>380</xloc>
       <yloc>160</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>J_EXTRACT_REF</name>
       <description>ETL1: Tai danh muc va hop dong</description>
       <type>JOB</type>
@@ -97,7 +101,8 @@
       <xloc>380</xloc>
       <yloc>240</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>J_LOAD_CORE</name>
       <description>ETL2: Dim truoc, Fact sau</description>
       <type>JOB</type>
@@ -109,7 +114,8 @@
       <xloc>580</xloc>
       <yloc>160</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>Log Batch SUCCESS</name>
       <description>Cap nhat etl.BatchLog SUCCESS</description>
       <type>SQL</type>
@@ -121,7 +127,8 @@
       <xloc>740</xloc>
       <yloc>160</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>Log Batch FAILED</name>
       <description>Cap nhat etl.BatchLog FAILED</description>
       <type>SQL</type>
@@ -133,7 +140,8 @@
       <xloc>580</xloc>
       <yloc>300</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>Success</name>
       <description>Ket thuc thanh cong</description>
       <type>SUCCESS</type>
@@ -145,7 +153,8 @@
       <xloc>880</xloc>
       <yloc>160</yloc>
       <attributes_kjc/>
-    </entry>  </entries>
+    </entry>
+  </entries>
   <hops>
     <hop>
       <from>START</from>
@@ -155,7 +164,8 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>Y</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>Log Batch START</from>
       <to>J_EXTRACT_AWC</to>
       <from_nr>0</from_nr>
@@ -163,7 +173,8 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>J_EXTRACT_AWC</from>
       <to>J_EXTRACT_DAILY</to>
       <from_nr>0</from_nr>
@@ -171,7 +182,8 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>Y</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>J_EXTRACT_DAILY</from>
       <to>J_EXTRACT_REF</to>
       <from_nr>0</from_nr>
@@ -179,7 +191,8 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>Y</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>J_EXTRACT_REF</from>
       <to>J_LOAD_CORE</to>
       <from_nr>0</from_nr>
@@ -187,7 +200,8 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>Y</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>J_LOAD_CORE</from>
       <to>Log Batch SUCCESS</to>
       <from_nr>0</from_nr>
@@ -195,7 +209,8 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>J_LOAD_CORE</from>
       <to>Log Batch FAILED</to>
       <from_nr>0</from_nr>
@@ -203,7 +218,8 @@
       <enabled>Y</enabled>
       <evaluation>N</evaluation>
       <unconditional>N</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>Log Batch SUCCESS</from>
       <to>Success</to>
       <from_nr>0</from_nr>
@@ -211,6 +227,7 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
-    </hop>  </hops>
+    </hop>
+  </hops>
   <notepads/>
 </job>

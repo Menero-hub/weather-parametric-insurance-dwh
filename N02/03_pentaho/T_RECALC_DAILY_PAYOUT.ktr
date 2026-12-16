@@ -1,10 +1,10 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <transformation>
   <info>
     <name>T_RECALC_DAILY_PAYOUT</name>
     <description>Tinh lai FactWeatherDaily, FactPayoutEvent, FactContractCoverage va cap nhat etl.Watermark (chi gio khac NULL)</description>
     <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
-    <trans_version>1.0</trans_version>
+    <trans_version>2.0</trans_version>
     <directory>/</directory>
     <parameters/>
     <size_rowset>10000</size_rowset>
@@ -56,12 +56,18 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <fields>
+      <field><name>FromDateKey</name><type>Integer</type><nullif>20200101</nullif></field>
+      <field><name>ToDateKey</name><type>Integer</type><nullif>20301231</nullif></field>
+      <field><name>FromDate</name><type>Date</type><format>yyyy-MM-dd</format><nullif>2024-01-01</nullif></field>
+      <field><name>ToDate</name><type>Date</type><format>yyyy-MM-dd</format><nullif>2026-12-31</nullif></field>
+    </fields><limit>1</limit>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
     <GUI><xloc>80</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+  </step>
+  <step>
     <name>Recalc FactWeatherDaily</name>
     <type>DBProc</type>
     <description>Goi etl.usp_RecalcWeatherDaily (&lt;20 gio de NULL)</description>
@@ -70,11 +76,16 @@
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
     <connection>PJICO_DWH</connection><procedure>etl.usp_RecalcWeatherDaily</procedure>
+    <lookup>
+      <arg><name>FromDateKey</name><direction>IN</direction><type>Integer</type></arg>
+      <arg><name>ToDateKey</name><direction>IN</direction><type>Integer</type></arg>
+    </lookup><result><name/><type>String</type></result><auto_commit>N</auto_commit>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
     <GUI><xloc>260</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+  </step>
+  <step>
     <name>Recalc FactPayoutEvent</name>
     <type>DBProc</type>
     <description>Goi etl.usp_RecalcPayoutEvents (MUA, NANG, tran 100% STBH)</description>
@@ -83,11 +94,13 @@
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
     <connection>PJICO_DWH</connection><procedure>etl.usp_RecalcPayoutEvents</procedure>
+    <lookup/><result><name/><type>String</type></result><auto_commit>N</auto_commit>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
     <GUI><xloc>470</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+  </step>
+  <step>
     <name>Recalc FactContractCoverage</name>
     <type>DBProc</type>
     <description>[Nang cao #22] Goi etl.usp_RecalcContractCoverage</description>
@@ -96,22 +109,28 @@
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
     <connection>PJICO_DWH</connection><procedure>etl.usp_RecalcContractCoverage</procedure>
+    <lookup>
+      <arg><name>FromDate</name><direction>IN</direction><type>Date</type></arg>
+      <arg><name>ToDate</name><direction>IN</direction><type>Date</type></arg>
+    </lookup><result><name/><type>String</type></result><auto_commit>N</auto_commit>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>680</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>690</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>Update Watermark (Non-NULL)</name>
-    <type>ExecSQL</type>
-    <description>Cap nhat etl.Watermark = MAX(ObservationUtc) co Temperature_C IS NOT NULL</description>
+    <type>DBProc</type>
+    <description>Goi etl.usp_UpdateWatermark (chi gio co so lieu that)</description>
     <distribute>Y</distribute>
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    <connection>PJICO_DWH</connection><sql>UPDATE w SET LastDataUtc = mx.MaxUtc, UpdatedAt = SYSUTCDATETIME() FROM etl.Watermark w JOIN (SELECT s.SourceCode, l.LocationCode, MAX(f.ObservationUtc) AS MaxUtc FROM core.FactWeatherHourly f JOIN core.DimSource s ON s.SourceKey=f.SourceKey JOIN core.DimLocation l ON l.LocationKey=f.LocationKey WHERE f.Temperature_C IS NOT NULL GROUP BY s.SourceCode, l.LocationCode) mx ON mx.SourceCode = CASE WHEN w.SourceCode='AWC' THEN 'METAR' ELSE w.SourceCode END AND (mx.LocationCode = w.LocationCode OR w.LocationCode = 'VVCI');</sql>
+    <connection>PJICO_DWH</connection><procedure>etl.usp_UpdateWatermark</procedure>
+    <lookup/><result><name/><type>String</type></result><auto_commit>N</auto_commit>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>900</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+    <GUI><xloc>920</xloc><yloc>140</yloc><draw>Y</draw></GUI>
   </step>
 </transformation>

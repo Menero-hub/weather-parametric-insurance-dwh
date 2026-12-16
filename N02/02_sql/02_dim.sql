@@ -9,6 +9,9 @@
 
 USE PJICO_DWH;
 GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
 
 /* ============================================================================
    1. core.DimDate (SCD Type 0, Conformed & Role-Playing Dimension)
@@ -137,33 +140,51 @@ WHERE FullDate IN (
 GO
 
 /* Role-Playing Views tren core.DimDate (Ma tran #30) */
-CREATE OR ALTER VIEW core.vDimDate_Observation AS
+IF OBJECT_ID(N'core.vDimDate_Observation', N'V') IS NOT NULL
+    DROP VIEW core.vDimDate_Observation;
+GO
+CREATE VIEW core.vDimDate_Observation AS
 SELECT DateKey, FullDate, DayOfMonth, DayOfWeekNum, DayOfWeekName, WeekOfYear,
        MonthNum, MonthName, QuarterNum, YearNum, YearQuarter, YearMonth, IsWeekend, IsHoliday, HolidayName
 FROM core.DimDate;
 GO
 
-CREATE OR ALTER VIEW core.vDimDate_Load AS
+IF OBJECT_ID(N'core.vDimDate_Load', N'V') IS NOT NULL
+    DROP VIEW core.vDimDate_Load;
+GO
+CREATE VIEW core.vDimDate_Load AS
 SELECT DateKey AS LoadDateKey, FullDate AS LoadDate, YearMonth AS LoadYearMonth, YearNum AS LoadYear
 FROM core.DimDate;
 GO
 
-CREATE OR ALTER VIEW core.vDimDate_EventStart AS
+IF OBJECT_ID(N'core.vDimDate_EventStart', N'V') IS NOT NULL
+    DROP VIEW core.vDimDate_EventStart;
+GO
+CREATE VIEW core.vDimDate_EventStart AS
 SELECT DateKey AS EventStartDateKey, FullDate AS EventStartDate, YearMonth AS EventStartYearMonth, YearNum AS EventStartYear
 FROM core.DimDate;
 GO
 
-CREATE OR ALTER VIEW core.vDimDate_EventEnd AS
+IF OBJECT_ID(N'core.vDimDate_EventEnd', N'V') IS NOT NULL
+    DROP VIEW core.vDimDate_EventEnd;
+GO
+CREATE VIEW core.vDimDate_EventEnd AS
 SELECT DateKey AS EventEndDateKey, FullDate AS EventEndDate, YearMonth AS EventEndYearMonth, YearNum AS EventEndYear
 FROM core.DimDate;
 GO
 
-CREATE OR ALTER VIEW core.vDimDate_Detected AS
+IF OBJECT_ID(N'core.vDimDate_Detected', N'V') IS NOT NULL
+    DROP VIEW core.vDimDate_Detected;
+GO
+CREATE VIEW core.vDimDate_Detected AS
 SELECT DateKey AS DetectedDateKey, FullDate AS DetectedDate
 FROM core.DimDate;
 GO
 
-CREATE OR ALTER VIEW core.vDimDate_Closed AS
+IF OBJECT_ID(N'core.vDimDate_Closed', N'V') IS NOT NULL
+    DROP VIEW core.vDimDate_Closed;
+GO
+CREATE VIEW core.vDimDate_Closed AS
 SELECT DateKey AS ClosedDateKey, FullDate AS ClosedDate
 FROM core.DimDate;
 GO

@@ -8,6 +8,9 @@
 
 USE PJICO_DWH;
 GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
 
 /* ============================================================================
    1. CAC BANG DIEU KHIEN ETL (Schema etl)
@@ -99,7 +102,10 @@ GO
 /* ============================================================================
    2. HAM TINH KHOANG CACH HAVERSINE (KM) & DO AM MAGNUS (%)
    ============================================================================ */
-CREATE OR ALTER FUNCTION etl.fn_HaversineKm (
+IF OBJECT_ID(N'etl.fn_HaversineKm', N'FN') IS NOT NULL
+    DROP FUNCTION etl.fn_HaversineKm;
+GO
+CREATE FUNCTION etl.fn_HaversineKm (
     @Lat1 FLOAT, @Lon1 FLOAT, @Lat2 FLOAT, @Lon2 FLOAT
 )
 RETURNS DECIMAL(7,2)
@@ -116,7 +122,10 @@ BEGIN
 END;
 GO
 
-CREATE OR ALTER FUNCTION etl.fn_MagnusHumidity (
+IF OBJECT_ID(N'etl.fn_MagnusHumidity', N'FN') IS NOT NULL
+    DROP FUNCTION etl.fn_MagnusHumidity;
+GO
+CREATE FUNCTION etl.fn_MagnusHumidity (
     @TempC FLOAT, @DewpointC FLOAT
 )
 RETURNS DECIMAL(5,2)
@@ -134,7 +143,10 @@ GO
 /* ============================================================================
    3. THU TUC NAP DimLocation (SCD Type 1, 2, 3) - IDEMPOTENT (TC11)
    ============================================================================ */
-CREATE OR ALTER PROCEDURE etl.usp_UpsertDimLocation
+IF OBJECT_ID(N'etl.usp_UpsertDimLocation', N'P') IS NOT NULL
+    DROP PROCEDURE etl.usp_UpsertDimLocation;
+GO
+CREATE PROCEDURE etl.usp_UpsertDimLocation
     @LocationCode     VARCHAR(20),
     @LocationName     NVARCHAR(100),
     @Latitude         DECIMAL(9,6),
@@ -222,7 +234,10 @@ GO
 /* ============================================================================
    4. THU TUC NAP DimContract (SCD Type 1 CustomerName, SCD Type 2 SumInsured)
    ============================================================================ */
-CREATE OR ALTER PROCEDURE etl.usp_UpsertDimContract
+IF OBJECT_ID(N'etl.usp_UpsertDimContract', N'P') IS NOT NULL
+    DROP PROCEDURE etl.usp_UpsertDimContract;
+GO
+CREATE PROCEDURE etl.usp_UpsertDimContract
     @ContractNo        VARCHAR(30),
     @CustomerName      NVARCHAR(150),
     @LocationCode      VARCHAR(20),
@@ -284,7 +299,10 @@ GO
 /* ============================================================================
    5. THU TUC UPSERT FactWeatherHourly (LOP 3 - DU 5 QUY TAC GHI DE MUC 9)
    ============================================================================ */
-CREATE OR ALTER PROCEDURE etl.usp_UpsertWeatherHourly
+IF OBJECT_ID(N'etl.usp_UpsertWeatherHourly', N'P') IS NOT NULL
+    DROP PROCEDURE etl.usp_UpsertWeatherHourly;
+GO
+CREATE PROCEDURE etl.usp_UpsertWeatherHourly
     @DateKey        INT,
     @HourKey        INT,
     @LocationKey    INT,
@@ -394,7 +412,10 @@ GO
    6. THU TUC TINH LAI FactWeatherDaily TU FactWeatherHourly
    Quy tac: Ngay co < 20 gio quan trac khong tinh Tmax, Tmin, Tavg, Precip_mm
    ============================================================================ */
-CREATE OR ALTER PROCEDURE etl.usp_RecalcWeatherDaily
+IF OBJECT_ID(N'etl.usp_RecalcWeatherDaily', N'P') IS NOT NULL
+    DROP PROCEDURE etl.usp_RecalcWeatherDaily;
+GO
+CREATE PROCEDURE etl.usp_RecalcWeatherDaily
     @FromDateKey INT = 20200101,
     @ToDateKey   INT = 20301231
 AS
@@ -452,7 +473,10 @@ GO
    - Tra DimContract theo hieu luc tai EventStartDate (EffectiveDate <= d < ExpiryDate)
    - Tran chi tra: <= 100% SumInsured / hop dong / nam duong lich
    ============================================================================ */
-CREATE OR ALTER PROCEDURE etl.usp_RecalcPayoutEvents
+IF OBJECT_ID(N'etl.usp_RecalcPayoutEvents', N'P') IS NOT NULL
+    DROP PROCEDURE etl.usp_RecalcPayoutEvents;
+GO
+CREATE PROCEDURE etl.usp_RecalcPayoutEvents
     @AsOfDate DATE = NULL
 AS
 BEGIN
@@ -461,11 +485,11 @@ BEGIN
     DECLARE @AsOfDateKey INT = CAST(CONVERT(CHAR(8), @AsOfDate, 112) AS INT);
 
     -- A. Tinh cac su kien MUA (> 100 mm o it nhat 1 nguon)
+    -- Gom nhom theo LocationCode de tranh tach dong neu khac LocationKey SCD2, sau do tra LocationKey dung ngay hieu luc
     ;WITH RainPivot AS (
         SELECT
             d.DateKey,
             d.FullDate,
-            l.LocationKey,
             l.LocationCode,
             MAX(CASE WHEN s.SourceCode = 'OM' THEN f.Precip_mm END) AS Rain_OM,
             MAX(CASE WHEN s.SourceCode = 'NP' THEN f.Precip_mm END) AS Rain_NP
@@ -474,7 +498,8 @@ BEGIN
         JOIN core.DimLocation l ON l.LocationKey = f.LocationKey
         JOIN core.DimSource s   ON s.SourceKey = f.SourceKey
         WHERE s.SourceCode IN ('OM','NP')
-        GROUP BY d.DateKey, d.FullDate, l.LocationKey, l.LocationCode
+          AND d.FullDate <= @AsOfDate
+        GROUP BY d.DateKey, d.FullDate, l.LocationCode
         HAVING MAX(CASE WHEN s.SourceCode = 'OM' THEN f.Precip_mm END) > 100.0
             OR MAX(CASE WHEN s.SourceCode = 'NP' THEN f.Precip_mm END) > 100.0
     ),
@@ -485,7 +510,7 @@ BEGIN
             @AsOfDateKey AS DetectedDateKey,
             r.DateKey AS ClosedDateKey,
             c.ContractKey,
-            r.LocationKey,
+            l.LocationKey,
             'MUA' AS EventType,
             1 AS EventDays,
             CASE WHEN r.Rain_OM > 100.0 AND r.Rain_NP > 100.0
@@ -498,6 +523,9 @@ BEGIN
             c.SumInsured_VND,
             YEAR(r.FullDate) AS EventYear
         FROM RainPivot r
+        JOIN core.DimLocation l
+          ON l.LocationCode = r.LocationCode
+         AND r.FullDate >= l.EffectiveDate AND r.FullDate < l.ExpiryDate
         JOIN core.DimContract c
           ON c.LocationCode = r.LocationCode
          AND c.ProductType = 'MUA'
@@ -522,6 +550,7 @@ BEGIN
         JOIN core.DimLocation l ON l.LocationKey = f.LocationKey
         JOIN core.DimSource s   ON s.SourceKey = f.SourceKey
         WHERE s.SourceCode IN ('METAR','OM')
+          AND d.FullDate <= @AsOfDate
         GROUP BY d.DateKey, d.FullDate, l.LocationKey, l.LocationCode, l.IsStationRepresentative
     ),
     HotDays AS (
@@ -662,7 +691,10 @@ GO
 /* ============================================================================
    8. [NANG CAO - MA TRAN #22] THU TUC NAP FactContractCoverage (Factless Fact)
    ============================================================================ */
-CREATE OR ALTER PROCEDURE etl.usp_RecalcContractCoverage
+IF OBJECT_ID(N'etl.usp_RecalcContractCoverage', N'P') IS NOT NULL
+    DROP PROCEDURE etl.usp_RecalcContractCoverage;
+GO
+CREATE PROCEDURE etl.usp_RecalcContractCoverage
     @FromDate DATE = '2024-01-01',
     @ToDate   DATE = '2026-12-31'
 AS
@@ -683,6 +715,46 @@ BEGIN
           SELECT 1 FROM core.FactContractCoverage x
           WHERE x.DateKey = d.DateKey AND x.ContractKey = c.ContractKey AND x.LocationKey = l.LocationKey
       );
+END;
+GO
+
+/* ============================================================================
+   9. THU TUC CAP NHAT MOC NUOC (etl.Watermark) - CHI TINH GIO CO DU LIEU THAT
+   Muc dich: Dam bao khong bo sot gio -999 cua NASA POWER va chi tien moc nuoc
+             khi lo ETL thanh cong (Lop 4 & Lop 5 chong nap trung).
+   ============================================================================ */
+IF OBJECT_ID(N'etl.usp_UpdateWatermark', N'P') IS NOT NULL
+    DROP PROCEDURE etl.usp_UpdateWatermark;
+GO
+CREATE PROCEDURE etl.usp_UpdateWatermark
+    @BatchId BIGINT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    ;WITH LatestValid AS (
+        SELECT
+            s.SourceCode,
+            l.LocationCode,
+            MAX(f.ObservationUtc) AS MaxValidUtc
+        FROM core.FactWeatherHourly f
+        JOIN core.DimSource s   ON s.SourceKey = f.SourceKey
+        JOIN core.DimLocation l ON l.LocationKey = f.LocationKey
+        WHERE f.Temperature_C IS NOT NULL OR f.Precip_mm IS NOT NULL
+        GROUP BY s.SourceCode, l.LocationCode
+    )
+    UPDATE w
+    SET w.LastDataUtc        = CASE WHEN mx.MaxValidUtc > w.LastDataUtc THEN mx.MaxValidUtc ELSE w.LastDataUtc END,
+        w.LastSuccessBatchId = COALESCE(@BatchId, w.LastSuccessBatchId),
+        w.UpdatedAt          = SYSUTCDATETIME()
+    FROM etl.Watermark w
+    CROSS APPLY (
+        SELECT MAX(v.MaxValidUtc) AS MaxValidUtc
+        FROM LatestValid v
+        WHERE v.SourceCode = CASE WHEN w.SourceCode = 'AWC' THEN 'METAR' ELSE w.SourceCode END
+          AND (v.LocationCode = w.LocationCode OR w.LocationCode = 'VVCI')
+    ) mx
+    WHERE mx.MaxValidUtc IS NOT NULL;
 END;
 GO
 

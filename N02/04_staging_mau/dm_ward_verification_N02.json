@@ -1,186 +1,186 @@
-﻿[
+[
     {
-        "old_province_code":  31,
-        "old_province_name":  "ThÃ nh phá» Háº£i PhÃ²ng",
-        "wards_checked":  5,
-        "unique_new_province_codes":  [
-                                          31
-                                      ],
-        "consistent":  true,
-        "samples":  [
-                        {
-                            "legacy_ward_code":  11296,
-                            "legacy_ward_name":  "PhÆ°á»ng QuÃ¡n Toan",
-                            "new_province_codes":  [
-                                                       31
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  11299,
-                            "legacy_ward_name":  "PhÆ°á»ng HÃ¹ng VÆ°Æ¡ng",
-                            "new_province_codes":  [
-                                                       31
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  11302,
-                            "legacy_ward_name":  "PhÆ°á»ng Sá» Dáº§u",
-                            "new_province_codes":  [
-                                                       31
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  11305,
-                            "legacy_ward_name":  "PhÆ°á»ng ThÆ°á»£ng LÃ½",
-                            "new_province_codes":  [
-                                                       31
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  11311,
-                            "legacy_ward_name":  "PhÆ°á»ng Minh Khai",
-                            "new_province_codes":  [
-                                                       31
-                                                   ]
-                        }
-                    ]
+        "old_province_code": 31,
+        "old_province_name": "Thành phố Hải Phòng",
+        "wards_checked": 5,
+        "unique_new_province_codes": [
+            31
+        ],
+        "consistent": true,
+        "samples": [
+            {
+                "legacy_ward_code": 11296,
+                "legacy_ward_name": "Phường Quán Toan",
+                "new_province_codes": [
+                    31
+                ]
+            },
+            {
+                "legacy_ward_code": 11299,
+                "legacy_ward_name": "Phường Hùng Vương",
+                "new_province_codes": [
+                    31
+                ]
+            },
+            {
+                "legacy_ward_code": 11302,
+                "legacy_ward_name": "Phường Sở Dầu",
+                "new_province_codes": [
+                    31
+                ]
+            },
+            {
+                "legacy_ward_code": 11305,
+                "legacy_ward_name": "Phường Thượng Lý",
+                "new_province_codes": [
+                    31
+                ]
+            },
+            {
+                "legacy_ward_code": 11311,
+                "legacy_ward_name": "Phường Minh Khai",
+                "new_province_codes": [
+                    31
+                ]
+            }
+        ]
     },
     {
-        "old_province_code":  30,
-        "old_province_name":  "Tá»nh Háº£i DÆ°Æ¡ng",
-        "wards_checked":  5,
-        "unique_new_province_codes":  [
-                                          31
-                                      ],
-        "consistent":  true,
-        "samples":  [
-                        {
-                            "legacy_ward_code":  10507,
-                            "legacy_ward_name":  "PhÆ°á»ng Cáº©m ThÆ°á»£ng",
-                            "new_province_codes":  [
-                                                       31
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  10510,
-                            "legacy_ward_name":  "PhÆ°á»ng BÃ¬nh HÃ n",
-                            "new_province_codes":  [
-                                                       31
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  10513,
-                            "legacy_ward_name":  "PhÆ°á»ng Ngá»c ChÃ¢u",
-                            "new_province_codes":  [
-                                                       31
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  10514,
-                            "legacy_ward_name":  "PhÆ°á»ng Nhá» ChÃ¢u",
-                            "new_province_codes":  [
-                                                       31
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  10516,
-                            "legacy_ward_name":  "PhÆ°á»ng Quang Trung",
-                            "new_province_codes":  [
-                                                       31
-                                                   ]
-                        }
-                    ]
+        "old_province_code": 30,
+        "old_province_name": "Tỉnh Hải Dương",
+        "wards_checked": 5,
+        "unique_new_province_codes": [
+            31
+        ],
+        "consistent": true,
+        "samples": [
+            {
+                "legacy_ward_code": 10507,
+                "legacy_ward_name": "Phường Cẩm Thượng",
+                "new_province_codes": [
+                    31
+                ]
+            },
+            {
+                "legacy_ward_code": 10510,
+                "legacy_ward_name": "Phường Bình Hàn",
+                "new_province_codes": [
+                    31
+                ]
+            },
+            {
+                "legacy_ward_code": 10513,
+                "legacy_ward_name": "Phường Ngọc Châu",
+                "new_province_codes": [
+                    31
+                ]
+            },
+            {
+                "legacy_ward_code": 10514,
+                "legacy_ward_name": "Phường Nhị Châu",
+                "new_province_codes": [
+                    31
+                ]
+            },
+            {
+                "legacy_ward_code": 10516,
+                "legacy_ward_name": "Phường Quang Trung",
+                "new_province_codes": [
+                    31
+                ]
+            }
+        ]
     },
     {
-        "old_province_code":  34,
-        "old_province_name":  "Tá»nh ThÃ¡i BÃ¬nh",
-        "wards_checked":  5,
-        "unique_new_province_codes":  [
-                                          33
-                                      ],
-        "consistent":  true,
-        "samples":  [
-                        {
-                            "legacy_ward_code":  12433,
-                            "legacy_ward_name":  "PhÆ°á»ng LÃª Há»ng Phong",
-                            "new_province_codes":  [
-                                                       33
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  12436,
-                            "legacy_ward_name":  "PhÆ°á»ng Bá» XuyÃªn",
-                            "new_province_codes":  [
-                                                       33
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  12439,
-                            "legacy_ward_name":  "PhÆ°á»ng Äá» ThÃ¡m",
-                            "new_province_codes":  [
-                                                       33
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  12442,
-                            "legacy_ward_name":  "PhÆ°á»ng Ká»³ BÃ¡",
-                            "new_province_codes":  [
-                                                       33
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  12445,
-                            "legacy_ward_name":  "PhÆ°á»ng Quang Trung",
-                            "new_province_codes":  [
-                                                       33
-                                                   ]
-                        }
-                    ]
+        "old_province_code": 34,
+        "old_province_name": "Tỉnh Thái Bình",
+        "wards_checked": 5,
+        "unique_new_province_codes": [
+            33
+        ],
+        "consistent": true,
+        "samples": [
+            {
+                "legacy_ward_code": 12433,
+                "legacy_ward_name": "Phường Lê Hồng Phong",
+                "new_province_codes": [
+                    33
+                ]
+            },
+            {
+                "legacy_ward_code": 12436,
+                "legacy_ward_name": "Phường Bồ Xuyên",
+                "new_province_codes": [
+                    33
+                ]
+            },
+            {
+                "legacy_ward_code": 12439,
+                "legacy_ward_name": "Phường Đề Thám",
+                "new_province_codes": [
+                    33
+                ]
+            },
+            {
+                "legacy_ward_code": 12442,
+                "legacy_ward_name": "Phường Kỳ Bá",
+                "new_province_codes": [
+                    33
+                ]
+            },
+            {
+                "legacy_ward_code": 12445,
+                "legacy_ward_name": "Phường Quang Trung",
+                "new_province_codes": [
+                    33
+                ]
+            }
+        ]
     },
     {
-        "old_province_code":  36,
-        "old_province_name":  "Tá»nh Nam Äá»nh",
-        "wards_checked":  5,
-        "unique_new_province_codes":  [
-                                          37
-                                      ],
-        "consistent":  true,
-        "samples":  [
-                        {
-                            "legacy_ward_code":  13636,
-                            "legacy_ward_name":  "PhÆ°á»ng Vá» XuyÃªn",
-                            "new_province_codes":  [
-                                                       37
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  13657,
-                            "legacy_ward_name":  "PhÆ°á»ng TrÆ°á»ng Thi",
-                            "new_province_codes":  [
-                                                       37
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  13666,
-                            "legacy_ward_name":  "PhÆ°á»ng Tráº§n HÆ°ng Äáº¡o",
-                            "new_province_codes":  [
-                                                       37
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  13669,
-                            "legacy_ward_name":  "PhÆ°á»ng Cá»­a Báº¯c",
-                            "new_province_codes":  [
-                                                       37
-                                                   ]
-                        },
-                        {
-                            "legacy_ward_code":  13678,
-                            "legacy_ward_name":  "PhÆ°á»ng NÄng TÄ©nh",
-                            "new_province_codes":  [
-                                                       37
-                                                   ]
-                        }
-                    ]
+        "old_province_code": 36,
+        "old_province_name": "Tỉnh Nam Định",
+        "wards_checked": 5,
+        "unique_new_province_codes": [
+            37
+        ],
+        "consistent": true,
+        "samples": [
+            {
+                "legacy_ward_code": 13636,
+                "legacy_ward_name": "Phường Vị Xuyên",
+                "new_province_codes": [
+                    37
+                ]
+            },
+            {
+                "legacy_ward_code": 13657,
+                "legacy_ward_name": "Phường Trường Thi",
+                "new_province_codes": [
+                    37
+                ]
+            },
+            {
+                "legacy_ward_code": 13666,
+                "legacy_ward_name": "Phường Trần Hưng Đạo",
+                "new_province_codes": [
+                    37
+                ]
+            },
+            {
+                "legacy_ward_code": 13669,
+                "legacy_ward_name": "Phường Cửa Bắc",
+                "new_province_codes": [
+                    37
+                ]
+            },
+            {
+                "legacy_ward_code": 13678,
+                "legacy_ward_name": "Phường Năng Tĩnh",
+                "new_province_codes": [
+                    37
+                ]
+            }
+        ]
     }
 ]

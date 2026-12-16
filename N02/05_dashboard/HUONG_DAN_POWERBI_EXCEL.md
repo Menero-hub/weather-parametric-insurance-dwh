@@ -44,5 +44,6 @@
 2. Chạy lại `J_MAIN.kjb` trên Pentaho (hoặc `07_kiemthu.sql`).
 3. Nhấn **Refresh** trên Power BI / Excel → toàn bộ số liệu giữ nguyên 100%, chứng minh tính idempotent.
 
-## 5. Bản Dashboard tương tác HTML đi kèm
-Nhóm đã dựng sẵn tệp [PJICO_N02_Dashboard.html](file:///C:/Users/ADMIN/.gemini/antigravity/scratch/IS237_PJICO_DWH_N02/05_dashboard/PJICO_N02_Dashboard.html) mô phỏng đầy đủ 6 phần báo cáo cho 4 điểm của Nhóm N02 (có thể mở trực tiếp trên Edge/Chrome mà không cần cài thêm phần mềm).
+## 5. Tệp Dashboard Excel & Bản Dashboard tương tác HTML đi kèm
+- **Tệp Excel Dashboard & PivotTable OLAP:** [PJICO_N02_Dashboard.xlsx](./PJICO_N02_Dashboard.xlsx) — chứa dữ liệu kết xuất từ 8 View `mart.*` của `PJICO_DWH`, các biểu đồ BI tương tác theo `MaDiem`/`Nam` và sheet `07_OLAP_PivotTable` thực hiện sẵn **Slice, Dice, Drill-down (`Năm → Tháng → Ngày`)**.
+- **Bản Dashboard tương tác HTML:** [PJICO_N02_Dashboard.html](./PJICO_N02_Dashboard.html) — mô phỏng đầy đủ 6 phần báo cáo cho 4 điểm của Nhóm N02 (có thể mở trực tiếp trên Edge/Chrome mà không cần cài thêm phần mềm).

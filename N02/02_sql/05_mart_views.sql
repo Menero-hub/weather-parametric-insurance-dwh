@@ -12,6 +12,9 @@
 
 USE PJICO_DWH;
 GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
 
 /* ============================================================================
    1. mart.vw_ChiTra (Data Mart: Boi thuong)
@@ -19,7 +22,10 @@ GO
                       Da chi luy ke bao nhieu trong nam (YTD)?
    Grain: 1 su kien x 1 hop dong
    ============================================================================ */
-CREATE OR ALTER VIEW mart.vw_ChiTra AS
+IF OBJECT_ID(N'mart.vw_ChiTra', N'V') IS NOT NULL
+    DROP VIEW mart.vw_ChiTra;
+GO
+CREATE VIEW mart.vw_ChiTra AS
 SELECT
     f.PayoutEventId                              AS MaSuKien,
     l.LocationCode                               AS MaDiem,
@@ -66,7 +72,10 @@ GO
    Cau hoi nghiep vu: Ngay nao mua rat to? Hai nguon OM va NP co thong nhat khong?
    Grain: 1 ngay x 1 diem (xoay OM va NP thanh cot; KHONG cong luong mua giua nguon)
    ============================================================================ */
-CREATE OR ALTER VIEW mart.vw_MuaLon AS
+IF OBJECT_ID(N'mart.vw_MuaLon', N'V') IS NOT NULL
+    DROP VIEW mart.vw_MuaLon;
+GO
+CREATE VIEW mart.vw_MuaLon AS
 WITH PivotRain AS (
     SELECT
         d.FullDate                                                AS Ngay,
@@ -120,7 +129,10 @@ GO
                       keo dai bao lau, Tmax cao nhat bao nhieu?
    Grain: 1 dot nang nong x 1 diem (su dung ky thuat Gaps-and-Islands trong SQL)
    ============================================================================ */
-CREATE OR ALTER VIEW mart.vw_DotNangNong AS
+IF OBJECT_ID(N'mart.vw_DotNangNong', N'V') IS NOT NULL
+    DROP VIEW mart.vw_DotNangNong;
+GO
+CREATE VIEW mart.vw_DotNangNong AS
 WITH DailyTmax AS (
     SELECT
         d.FullDate                                              AS Ngay,
@@ -195,7 +207,10 @@ GO
                       So lieu lay tu tep nao, lo nao?
    Grain: 1 gio (VN) x 1 diem
    ============================================================================ */
-CREATE OR ALTER VIEW mart.vw_SoSanhNguon AS
+IF OBJECT_ID(N'mart.vw_SoSanhNguon', N'V') IS NOT NULL
+    DROP VIEW mart.vw_SoSanhNguon;
+GO
+CREATE VIEW mart.vw_SoSanhNguon AS
 WITH HourlyPivot AS (
     SELECT
         d.FullDate                                                    AS Ngay,
@@ -259,7 +274,10 @@ GO
    Luu y: Tong hop RIENG FactWeatherDaily va FactPayoutEvent roi moi FULL/LEFT JOIN
           qua 2 Conformed Dimensions (Nam, MaDiem) - KHONG noi truc tiep 2 Fact!
    ============================================================================ */
-CREATE OR ALTER VIEW mart.vw_ThongKeNam AS
+IF OBJECT_ID(N'mart.vw_ThongKeNam', N'V') IS NOT NULL
+    DROP VIEW mart.vw_ThongKeNam;
+GO
+CREATE VIEW mart.vw_ThongKeNam AS
 WITH WeatherByDay AS (
     SELECT
         d.YearNum       AS Nam,
@@ -284,7 +302,7 @@ AggWeather AS (
         Nam,
         MaDiem,
         MAX(TenDiem)                                                 AS TenDiem,
-        COUNT(CASE WHEN Rain_OM >= 51.0 THEN 1 END)                  AS NgayMuaTo,
+        COUNT(CASE WHEN Rain_OM >  50.0 THEN 1 END)                  AS NgayMuaTo,
         COUNT(CASE WHEN Rain_OM > 100.0 THEN 1 END)                  AS NgayMuaRatTo,
         COUNT(CASE WHEN TmaxUsed >= 35.0 THEN 1 END)                 AS NgayNangNong,
         COUNT(CASE WHEN TmaxUsed >= 37.0 THEN 1 END)                 AS NgayGayGat,
@@ -298,6 +316,7 @@ AggPayout AS (
     SELECT
         ds.EventStartYear                      AS Nam,
         l.LocationCode                         AS MaDiem,
+        MAX(l.LocationName)                    AS TenDiem,
         COUNT(CASE WHEN f.PayoutAmount_VND > 0 THEN 1 END) AS SoSuKienChiTra,
         SUM(f.PayoutAmount_VND)                AS TongTienChiTra_VND
     FROM core.FactPayoutEvent f
@@ -308,7 +327,7 @@ AggPayout AS (
 SELECT
     COALESCE(w.Nam, p.Nam)                     AS Nam,
     COALESCE(w.MaDiem, p.MaDiem)               AS MaDiem,
-    w.TenDiem                                  AS TenDiem,
+    COALESCE(w.TenDiem, p.TenDiem)             AS TenDiem,
     ISNULL(w.NgayMuaTo, 0)                     AS NgayMuaTo,
     ISNULL(w.NgayMuaRatTo, 0)                  AS NgayMuaRatTo,
     ISNULL(w.NgayNangNong, 0)                  AS NgayNangNong,
@@ -329,7 +348,10 @@ GO
                       cua 5 nam truoc (2021-2025) bao nhieu?
    Grain: 1 nam x 1 thang x 1 diem
    ============================================================================ */
-CREATE OR ALTER VIEW mart.vw_BatThuongThang AS
+IF OBJECT_ID(N'mart.vw_BatThuongThang', N'V') IS NOT NULL
+    DROP VIEW mart.vw_BatThuongThang;
+GO
+CREATE VIEW mart.vw_BatThuongThang AS
 WITH MonthlyOM AS (
     SELECT
         d.YearNum                        AS Nam,
@@ -381,7 +403,10 @@ GO
                       Moi lo ETL chen, cap nhat, bo qua bao nhieu dong?
    Grain: 1 ngay x 1 diem x 1 nguon
    ============================================================================ */
-CREATE OR ALTER VIEW mart.vw_ChatLuongDuLieu AS
+IF OBJECT_ID(N'mart.vw_ChatLuongDuLieu', N'V') IS NOT NULL
+    DROP VIEW mart.vw_ChatLuongDuLieu;
+GO
+CREATE VIEW mart.vw_ChatLuongDuLieu AS
 SELECT
     d.FullDate                                                           AS NgayQuanTrac,
     d.YearNum                                                            AS Nam,
@@ -414,10 +439,13 @@ GO
    Cau hoi nghiep vu: Thoi tiet moi nhat cua tung diem va tung nguon la gi?
    Grain: 1 diem x 1 nguon (gio quan trac moi nhat co so lieu)
    ============================================================================ */
-CREATE OR ALTER VIEW mart.vw_ThoiTietHienTai AS
+IF OBJECT_ID(N'mart.vw_ThoiTietHienTai', N'V') IS NOT NULL
+    DROP VIEW mart.vw_ThoiTietHienTai;
+GO
+CREATE VIEW mart.vw_ThoiTietHienTai AS
 WITH LatestRow AS (
     SELECT
-        f.LocationKey,
+        l.LocationCode,
         f.SourceKey,
         f.DateKey,
         f.HourKey,
@@ -429,16 +457,17 @@ WITH LatestRow AS (
         f.ObservationUtc,
         f.UpdatedAt,
         ROW_NUMBER() OVER (
-            PARTITION BY f.LocationKey, f.SourceKey
+            PARTITION BY l.LocationCode, f.SourceKey
             ORDER BY f.ObservationUtc DESC
         ) AS rn
     FROM core.FactWeatherHourly f
+    JOIN core.DimLocation l ON l.LocationKey = f.LocationKey
     WHERE f.Temperature_C IS NOT NULL
 )
 SELECT
-    l.LocationCode    AS MaDiem,
-    l.LocationName    AS TenDiem,
-    l.ProvinceName    AS TinhThanh,
+    lc.LocationCode   AS MaDiem,
+    lc.LocationName   AS TenDiem,
+    lc.ProvinceName   AS TinhThanh,
     s.SourceCode      AS MaNguon,
     d.FullDate        AS NgayVN,
     h.HourLabel       AS GioVN,
@@ -450,10 +479,10 @@ SELECT
     r.WindSpeed_ms    AS TocDoGio_ms,
     r.UpdatedAt       AS CapNhatLucUtc
 FROM LatestRow r
-JOIN core.DimLocation l ON l.LocationKey = r.LocationKey
-JOIN core.DimSource s   ON s.SourceKey = r.SourceKey
-JOIN core.DimDate d     ON d.DateKey = r.DateKey
-JOIN core.DimHour h     ON h.HourKey = r.HourKey
+JOIN core.DimLocation lc ON lc.LocationCode = r.LocationCode AND lc.IsCurrent = 1
+JOIN core.DimSource s    ON s.SourceKey = r.SourceKey
+JOIN core.DimDate d      ON d.DateKey = r.DateKey
+JOIN core.DimHour h      ON h.HourKey = r.HourKey
 WHERE r.rn = 1;
 GO
 

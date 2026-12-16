@@ -1,10 +1,10 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <transformation>
   <info>
     <name>T_EXTRACT_PROVINCES</name>
     <description>Tai danh muc tinh v1 (63 tinh) va v2 (34 tinh) tu provinces.open-api.vn ve C:\staging\danhmuc\inbox</description>
     <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
-    <trans_version>1.0</trans_version>
+    <trans_version>2.0</trans_version>
     <directory>/</directory>
     <parameters/>
     <size_rowset>10000</size_rowset>
@@ -43,9 +43,13 @@
     </attributes>
   </connection>
   <order>
-    <hop><from>Define Endpoints v1/v2</from><to>HTTP Client Provinces</to><enabled>Y</enabled></hop>
-    <hop><from>HTTP Client Provinces</from><to>Validate Count 63/34</to><enabled>Y</enabled></hop>
-    <hop><from>Validate Count 63/34</from><to>Log etl.FileLog</to><enabled>Y</enabled></hop>
+    <hop><from>Define Endpoints v1/v2</from><to>Delay 1.2s</to><enabled>Y</enabled></hop>
+    <hop><from>Delay 1.2s</from><to>HTTP Client Provinces</to><enabled>Y</enabled></hop>
+    <hop><from>HTTP Client Provinces</from><to>Validate HTTP &amp; NonEmpty</to><enabled>Y</enabled></hop>
+    <hop><from>Validate HTTP &amp; NonEmpty</from><to>Save Provinces JSON</to><enabled>Y</enabled></hop>
+    <hop><from>Save Provinces JSON</from><to>Calc SHA-1 Hash</to><enabled>Y</enabled></hop>
+    <hop><from>Calc SHA-1 Hash</from><to>Set FileLog Status</to><enabled>Y</enabled></hop>
+    <hop><from>Set FileLog Status</from><to>Log etl.FileLog</to><enabled>Y</enabled></hop>
   </order>
   <step>
     <name>Define Endpoints v1/v2</name>
@@ -55,12 +59,38 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <fields>
+      <field><name>CatalogVersion</name><type>String</type></field>
+      <field><name>ApiUrl</name><type>String</type></field>
+      <field><name>FileName</name><type>String</type></field>
+      <field><name>ExpectedRows</name><type>Integer</type></field>
+      <field><name>SourceCode</name><type>String</type></field>
+    </fields>
+    <data>
+      <line><item>v1</item><item>https://provinces.open-api.vn/api/v1/p/</item><item>dm_v1_p_live.json</item><item>63</item><item>DM</item></line>
+      <line><item>v2</item><item>https://provinces.open-api.vn/api/v2/p/</item><item>dm_v2_p_live.json</item><item>34</item><item>DM</item></line>
+    </data>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>120</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>100</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Delay 1.2s</name>
+    <type>Delay</type>
+    <description>Nghi >= 1s giua cac lan goi API theo yeu cau Muc 6.4</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <timeout>${API_DELAY_MS}</timeout>
+    <scaletime>milliseconds</scaletime>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>190</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>HTTP Client Provinces</name>
     <type>HTTP</type>
     <description>Tai JSON luu C:\staging\danhmuc\inbox</description>
@@ -68,25 +98,106 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <url/>
+    <urlInField>Y</urlInField>
+    <urlField>ApiUrl</urlField>
+    <encoding>UTF-8</encoding>
+    <httpLogin/>
+    <httpPassword>Encrypted </httpPassword>
+    <proxyHost/>
+    <proxyPort/>
+    <socketTimeout>15000</socketTimeout>
+    <connectionTimeout>10000</connectionTimeout>
+    <closeIdleConnectionsTime>-1</closeIdleConnectionsTime>
+    <lookup/>
+    <result>
+      <name>HttpBody</name>
+      <code>HttpStatus</code>
+      <response_time>ResponseMs</response_time>
+      <response_header/>
+    </result>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>340</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
-    <name>Validate Count 63/34</name>
+    <GUI><xloc>280</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Validate HTTP &amp; NonEmpty</name>
     <type>FilterRows</type>
-    <description>Kiem tra v1=63 dong, v2=34 dong, khong trung ma</description>
+    <description>Kiem tra HTTP 200 va du lieu khong rong</description>
     <distribute>Y</distribute>
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <send_true_to>Save Provinces JSON</send_true_to>
+    <send_false_to/>
+    <compare><condition><negated>N</negated><leftvalue>HttpStatus</leftvalue><function>=</function><rightvalue/><value><name>constant</name><type>Integer</type><text>200</text></value></condition></compare>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>560</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>460</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Save Provinces JSON</name>
+    <type>TextFileOutput</type>
+    <description>Luu JSON vao inbox</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <separator/><enclosure/><header>N</header><format>UNIX</format><encoding>UTF-8</encoding>
+    <fileNameInField>Y</fileNameInField><fileNameField>FileName</fileNameField>
+    <file><name>${STAGING_ROOT}/danhmuc/inbox/dm</name><extention/><do_not_open_newfile_init>Y</do_not_open_newfile_init></file>
+    <fields><field><name>HttpBody</name><type>String</type></field></fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>640</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Calc SHA-1 Hash</name>
+    <type>Calculator</type>
+    <description>Tinh SHA-1</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <calculation>
+      <field_name>FileHash</field_name>
+      <calc_type>SHA1</calc_type>
+      <field_a>HttpBody</field_a>
+      <field_b/>
+      <field_c/>
+      <value_type>String</value_type>
+      <value_length>40</value_length>
+      <value_precision>-1</value_precision>
+      <remove>N</remove>
+      <conversion_mask/>
+      <decimal_symbol/>
+      <grouping_symbol/>
+      <currency_symbol/>
+    </calculation>
+    <calculation><field_name>FileSize</field_name><calc_type>STRING_LEN</calc_type><field_a>HttpBody</field_a><value_type>Integer</value_type><remove>N</remove></calculation>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>810</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Set FileLog Status</name>
+    <type>Constant</type>
+    <description>Gan trang thai NEW</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields><field><name>FileStatus</name><type>String</type><nullif>NEW</nullif></field><field><name>RowsRead</name><type>Integer</type><nullif>63</nullif></field></fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>960</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>Log etl.FileLog</name>
     <type>TableOutput</type>
     <description>Ghi etl.FileLog</description>
@@ -94,10 +205,26 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    <connection>PJICO_DWH</connection><schema>etl</schema><table>FileLog</table>
+    <connection>PJICO_DWH</connection>
+    <schema>etl</schema>
+    <table>FileLog</table>
+    <commit>100</commit>
+    <truncate>N</truncate>
+    <ignore_errors>Y</ignore_errors>
+    <use_batch>N</use_batch>
+    <specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled>
+    <fields>
+      <field><column_name>SourceCode</column_name><stream_name>SourceCode</stream_name></field>
+      <field><column_name>FileName</column_name><stream_name>FileName</stream_name></field>
+      <field><column_name>FileHash</column_name><stream_name>FileHash</stream_name></field>
+      <field><column_name>FileSize</column_name><stream_name>FileSize</stream_name></field>
+      <field><column_name>Status</column_name><stream_name>FileStatus</stream_name></field>
+      <field><column_name>RowsRead</column_name><stream_name>RowsRead</stream_name></field>
+    </fields>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>780</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+    <GUI><xloc>1110</xloc><yloc>140</yloc><draw>Y</draw></GUI>
   </step>
 </transformation>

@@ -1,10 +1,10 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <transformation>
   <info>
     <name>T_LOAD_DIM_CONTRACT</name>
     <description>Doc hopdong_N02.xlsx (sheet HopDong), kiem tra rang buoc, nap DimContract (SCD1 Ten KH, SCD2 STBH)</description>
     <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
-    <trans_version>1.0</trans_version>
+    <trans_version>2.0</trans_version>
     <directory>/</directory>
     <parameters/>
     <size_rowset>10000</size_rowset>
@@ -45,6 +45,7 @@
   <order>
     <hop><from>Excel Input HopDong</from><to>Validate Contract Rules</to><enabled>Y</enabled></hop>
     <hop><from>Validate Contract Rules</from><to>Sort by NgayCapNhat</to><enabled>Y</enabled></hop>
+    <hop><from>Validate Contract Rules</from><to>Log Rejected Contract</to><enabled>Y</enabled></hop>
     <hop><from>Sort by NgayCapNhat</from><to>Upsert DimContract SCD12</to><enabled>Y</enabled></hop>
   </order>
   <step>
@@ -55,25 +56,56 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <spread_sheet_type>POI</spread_sheet_type><header>Y</header><encoding>UTF-8</encoding>
+    <file><name>${STAGING_ROOT}/hopdong/inbox</name><filemask>.*\.xlsx</filemask></file>
+    <sheets><sheet><name>HopDong</name><startrow>0</startrow><startcol>0</startcol></sheet></sheets>
+    <fields>
+      <field><name>SoHopDong</name><type>String</type><length>30</length></field>
+      <field><name>KhachHang</name><type>String</type><length>150</length></field>
+      <field><name>MaDiem</name><type>String</type><length>20</length></field>
+      <field><name>SanPham</name><type>String</type><length>10</length></field>
+      <field><name>SoTienBaoHiem</name><type>Number</type><length>18</length></field>
+      <field><name>NgayHieuLuc</name><type>Date</type><format>yyyy-MM-dd</format></field>
+      <field><name>NgayHetHan</name><type>Date</type><format>yyyy-MM-dd</format></field>
+      <field><name>NgayCapNhat</name><type>Date</type><format>yyyy-MM-dd</format></field>
+    </fields>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>100</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>90</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>Validate Contract Rules</name>
     <type>FilterRows</type>
-    <description>Kiem tra NgayHetHan &gt;= NgayHieuLuc va MaDiem thuoc N02; dong loi -&gt; etl.RejectLog</description>
+    <description>Kiem tra NgayHetHan &gt;= NgayHieuLuc va SoTienBaoHiem &gt; 0; dong loi -&gt; etl.RejectLog</description>
     <distribute>Y</distribute>
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <send_true_to>Sort by NgayCapNhat</send_true_to>
+    <send_false_to>Log Rejected Contract</send_false_to>
+    <compare><condition><negated>N</negated><leftvalue>NgayHetHan</leftvalue><function>&gt;=</function><rightvalue>NgayHieuLuc</rightvalue></condition></compare>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>320</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>280</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Log Rejected Contract</name>
+    <type>TableOutput</type>
+    <description>Ghi dong hop dong loi vao etl.RejectLog</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection><schema>etl</schema><table>RejectLog</table><specify_fields>Y</specify_fields>
+    <fields><field><column_name>RowContent</column_name><stream_name>SoHopDong</stream_name></field></fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>280</xloc><yloc>270</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>Sort by NgayCapNhat</name>
     <type>SortRows</type>
     <description>Sap xep theo SoHopDong, NgayCapNhat tang dan</description>
@@ -81,12 +113,16 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <fields>
+      <field><name>SoHopDong</name><ascending>Y</ascending></field>
+      <field><name>NgayCapNhat</name><ascending>Y</ascending></field>
+    </fields>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>540</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>490</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>Upsert DimContract SCD12</name>
     <type>DBProc</type>
     <description>Goi etl.usp_UpsertDimContract (TC09)</description>
@@ -94,10 +130,22 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    <connection>PJICO_DWH</connection><procedure>etl.usp_UpsertDimContract</procedure>
+    <connection>PJICO_DWH</connection>
+    <procedure>etl.usp_UpsertDimContract</procedure>
+    <lookup>
+      <arg><name>SoHopDong</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>KhachHang</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>MaDiem</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>SanPham</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>SoTienBaoHiem</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>NgayHieuLuc</name><direction>IN</direction><type>Date</type></arg>
+      <arg><name>NgayHetHan</name><direction>IN</direction><type>Date</type></arg>
+      <arg><name>NgayCapNhat</name><direction>IN</direction><type>Date</type></arg>
+    </lookup>
+    <result><name/><type>String</type></result><auto_commit>N</auto_commit>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>760</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+    <GUI><xloc>700</xloc><yloc>140</yloc><draw>Y</draw></GUI>
   </step>
 </transformation>

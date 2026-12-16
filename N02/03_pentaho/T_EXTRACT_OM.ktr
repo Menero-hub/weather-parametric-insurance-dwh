@@ -1,10 +1,10 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <transformation>
   <info>
     <name>T_EXTRACT_OM</name>
     <description>Doc locations.csv, goi API Open-Meteo (nghi &gt;= 1s/diem), luu inbox, tinh SHA-1 ghi etl.FileLog</description>
     <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
-    <trans_version>1.0</trans_version>
+    <trans_version>2.0</trans_version>
     <directory>/</directory>
     <parameters/>
     <size_rowset>10000</size_rowset>
@@ -46,8 +46,12 @@
     <hop><from>Read locations.csv</from><to>Build OM URL &amp; Filename</to><enabled>Y</enabled></hop>
     <hop><from>Build OM URL &amp; Filename</from><to>Delay 1.2s</to><enabled>Y</enabled></hop>
     <hop><from>Delay 1.2s</from><to>HTTP Client OM</to><enabled>Y</enabled></hop>
-    <hop><from>HTTP Client OM</from><to>Calc SHA-1 Hash</to><enabled>Y</enabled></hop>
-    <hop><from>Calc SHA-1 Hash</from><to>Log etl.FileLog</to><enabled>Y</enabled></hop>
+    <hop><from>HTTP Client OM</from><to>Check HTTP 200</to><enabled>Y</enabled></hop>
+    <hop><from>Check HTTP 200</from><to>Save Raw OM Inbox</to><enabled>Y</enabled></hop>
+    <hop><from>Check HTTP 200</from><to>Save Raw OM Error</to><enabled>Y</enabled></hop>
+    <hop><from>Save Raw OM Inbox</from><to>Calc SHA-1 Hash</to><enabled>Y</enabled></hop>
+    <hop><from>Calc SHA-1 Hash</from><to>Set FileLog Status</to><enabled>Y</enabled></hop>
+    <hop><from>Set FileLog Status</from><to>Log etl.FileLog</to><enabled>Y</enabled></hop>
   </order>
   <step>
     <name>Read locations.csv</name>
@@ -57,12 +61,33 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    <filename>${CONFIG_LOCATIONS}</filename><separator>,</separator><header>Y</header>
+    <filename>${CONFIG_LOCATIONS}</filename>
+    <filename_field/>
+    <rownum_field/>
+    <include_filename>N</include_filename>
+    <separator>,</separator>
+    <enclosure>"</enclosure>
+    <header>Y</header>
+    <buffer_size>50000</buffer_size>
+    <lazy_conversion>N</lazy_conversion>
+    <add_filename_result>N</add_filename_result>
+    <parallel>N</parallel>
+    <newline_possible>N</newline_possible>
+    <encoding>UTF-8</encoding>
+    <fields>
+      <field><name>LocationCode</name><type>String</type><length>20</length><precision>-1</precision><trim_type>both</trim_type></field>
+      <field><name>LocationName</name><type>String</type><length>100</length><precision>-1</precision><trim_type>both</trim_type></field>
+      <field><name>Lat</name><type>Number</type><format>#0.000000</format><length>9</length><precision>6</precision><trim_type>both</trim_type></field>
+      <field><name>Long</name><type>Number</type><format>#0.000000</format><length>9</length><precision>6</precision><trim_type>both</trim_type></field>
+      <field><name>StationIcao</name><type>String</type><length>4</length><precision>-1</precision><trim_type>both</trim_type></field>
+      <field><name>ProvinceNameRaw</name><type>String</type><length>100</length><precision>-1</precision><trim_type>both</trim_type></field>
+    </fields>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>100</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>80</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>Build OM URL &amp; Filename</name>
     <type>Janino</type>
     <description>Dung URL Open-Meteo va ten tep chuan UTC</description>
@@ -70,12 +95,27 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <formula>
+      <field_name>ApiUrl</field_name>
+      <formula_string>"https://api.open-meteo.com/v1/forecast?latitude=" + Lat + "&amp;longitude=" + Long + "&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC"</formula_string>
+      <value_type>String</value_type><value_length>500</value_length><value_precision>-1</value_precision>
+    </formula>
+    <formula>
+      <field_name>SourceCode</field_name>
+      <formula_string>"OM"</formula_string>
+      <value_type>String</value_type><value_length>10</value_length><value_precision>-1</value_precision>
+    </formula>
+    <formula>
+      <field_name>FileName</field_name>
+      <formula_string>"om_" + LocationCode + "_" + new java.text.SimpleDateFormat("yyyyMMdd").format(new java.util.Date(System.currentTimeMillis() - 3L*86400000L)) + "_" + new java.text.SimpleDateFormat("yyyyMMdd").format(new java.util.Date()) + "_" + new java.text.SimpleDateFormat("yyyyMMdd'T'HHmm").format(new java.util.Date()) + ".json"</formula_string>
+      <value_type>String</value_type><value_length>260</value_length><value_precision>-1</value_precision>
+    </formula>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>280</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>250</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>Delay 1.2s</name>
     <type>Delay</type>
     <description>Nghi &gt;= 1s tranh vuot gioi han IP Open-Meteo</description>
@@ -83,25 +123,94 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    <timeout>1200</timeout><scaletime>milliseconds</scaletime>
+    <timeout>${API_DELAY_MS}</timeout><scaletime>milliseconds</scaletime>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>460</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>410</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>HTTP Client OM</name>
     <type>HTTP</type>
-    <description>Tai JSON Open-Meteo (HTTP 200 -&gt; inbox, loi -&gt; error)</description>
+    <description>Tai JSON Open-Meteo</description>
     <distribute>Y</distribute>
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <url/>
+    <urlInField>Y</urlInField>
+    <urlField>ApiUrl</urlField>
+    <encoding>UTF-8</encoding>
+    <httpLogin/>
+    <httpPassword>Encrypted </httpPassword>
+    <proxyHost/>
+    <proxyPort/>
+    <socketTimeout>15000</socketTimeout>
+    <connectionTimeout>10000</connectionTimeout>
+    <closeIdleConnectionsTime>-1</closeIdleConnectionsTime>
+    <lookup/>
+    <result>
+      <name>HttpBody</name>
+      <code>HttpStatus</code>
+      <response_time>ResponseMs</response_time>
+      <response_header/>
+    </result>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>620</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>560</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Check HTTP 200</name>
+    <type>FilterRows</type>
+    <description>HTTP 200 -&gt; inbox; loi -&gt; error</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <send_true_to>Save Raw OM Inbox</send_true_to>
+    <send_false_to>Save Raw OM Error</send_false_to>
+    <compare><condition><negated>N</negated><leftvalue>HttpStatus</leftvalue><function>=</function><rightvalue/><value><name>constant</name><type>Integer</type><text>200</text></value></condition></compare>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>700</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Save Raw OM Inbox</name>
+    <type>TextFileOutput</type>
+    <description>Luu nguyen ban JSON vao inbox</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <separator/><enclosure/><header>N</header><format>UNIX</format><encoding>UTF-8</encoding>
+    <fileNameInField>Y</fileNameInField><fileNameField>FileName</fileNameField>
+    <file><name>${STAGING_ROOT}/om/inbox/raw</name><extention/><do_not_open_newfile_init>Y</do_not_open_newfile_init></file>
+    <fields><field><name>HttpBody</name><type>String</type></field></fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>850</xloc><yloc>90</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Save Raw OM Error</name>
+    <type>TextFileOutput</type>
+    <description>Chuyen tep loi sang error\</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <separator/><enclosure/><header>N</header><format>UNIX</format><encoding>UTF-8</encoding>
+    <fileNameInField>Y</fileNameInField><fileNameField>FileName</fileNameField>
+    <file><name>${STAGING_ROOT}/om/error/err</name><extention/><do_not_open_newfile_init>Y</do_not_open_newfile_init></file>
+    <fields><field><name>HttpBody</name><type>String</type></field></fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>850</xloc><yloc>210</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>Calc SHA-1 Hash</name>
     <type>Calculator</type>
     <description>Tinh ma bam SHA-1 cho Lop 1 chong trung</description>
@@ -109,12 +218,45 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <calculation>
+      <field_name>FileHash</field_name>
+      <calc_type>SHA1</calc_type>
+      <field_a>HttpBody</field_a>
+      <field_b/>
+      <field_c/>
+      <value_type>String</value_type>
+      <value_length>40</value_length>
+      <value_precision>-1</value_precision>
+      <remove>N</remove>
+      <conversion_mask/>
+      <decimal_symbol/>
+      <grouping_symbol/>
+      <currency_symbol/>
+    </calculation>
+    <calculation><field_name>FileSize</field_name><calc_type>STRING_LEN</calc_type><field_a>HttpBody</field_a><value_type>Integer</value_type><remove>N</remove></calculation>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>780</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>1010</xloc><yloc>90</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Set FileLog Status</name>
+    <type>Constant</type>
+    <description>Gan trang thai NEW</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>FileStatus</name><type>String</type><set_empty_string>N</set_empty_string><nullif>NEW</nullif></field>
+      <field><name>RowsRead</name><type>Integer</type><set_empty_string>N</set_empty_string><nullif>72</nullif></field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>1150</xloc><yloc>90</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>Log etl.FileLog</name>
     <type>TableOutput</type>
     <description>Ghi etl.FileLog (UNIQUE SourceCode, FileHash)</description>
@@ -122,10 +264,26 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    <connection>PJICO_DWH</connection><schema>etl</schema><table>FileLog</table>
+    <connection>PJICO_DWH</connection>
+    <schema>etl</schema>
+    <table>FileLog</table>
+    <commit>100</commit>
+    <truncate>N</truncate>
+    <ignore_errors>Y</ignore_errors>
+    <use_batch>N</use_batch>
+    <specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled>
+    <fields>
+      <field><column_name>SourceCode</column_name><stream_name>SourceCode</stream_name></field>
+      <field><column_name>FileName</column_name><stream_name>FileName</stream_name></field>
+      <field><column_name>FileHash</column_name><stream_name>FileHash</stream_name></field>
+      <field><column_name>FileSize</column_name><stream_name>FileSize</stream_name></field>
+      <field><column_name>Status</column_name><stream_name>FileStatus</stream_name></field>
+      <field><column_name>RowsRead</column_name><stream_name>RowsRead</stream_name></field>
+    </fields>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>940</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+    <GUI><xloc>1300</xloc><yloc>90</yloc><draw>Y</draw></GUI>
   </step>
 </transformation>

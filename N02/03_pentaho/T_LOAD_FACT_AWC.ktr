@@ -1,10 +1,10 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <transformation>
   <info>
     <name>T_LOAD_FACT_AWC</name>
     <description>Bien doi AWC XML (loc cot thua, knot -&gt; m/s, Magnus RH, phat hien COR), nap FactMetarReport va upsert FactWeatherHourly</description>
     <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
-    <trans_version>1.0</trans_version>
+    <trans_version>2.0</trans_version>
     <directory>/</directory>
     <parameters/>
     <size_rowset>10000</size_rowset>
@@ -45,8 +45,9 @@
   <order>
     <hop><from>XML Input AWC</from><to>Convert &amp; Magnus RH</to><enabled>Y</enabled></hop>
     <hop><from>Convert &amp; Magnus RH</from><to>Insert FactMetarReport</to><enabled>Y</enabled></hop>
-    <hop><from>Convert &amp; Magnus RH</from><to>Sort &amp; Dedup METAR</to><enabled>Y</enabled></hop>
-    <hop><from>Sort &amp; Dedup METAR</from><to>Lookup Dims (4 N02 pts)</to><enabled>Y</enabled></hop>
+    <hop><from>Convert &amp; Magnus RH</from><to>Sort METAR Priority</to><enabled>Y</enabled></hop>
+    <hop><from>Sort METAR Priority</from><to>Unique METAR Hourly</to><enabled>Y</enabled></hop>
+    <hop><from>Unique METAR Hourly</from><to>Lookup Dims (4 N02 pts)</to><enabled>Y</enabled></hop>
     <hop><from>Lookup Dims (4 N02 pts)</from><to>Upsert FactWeatherHourly</to><enabled>Y</enabled></hop>
   </order>
   <step>
@@ -57,25 +58,49 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <loopxpath>/response/data/METAR</loopxpath>
+    <file><name>${STAGING_ROOT}/awc/inbox</name><filemask>awc_.*\.xml</filemask></file>
+    <fields>
+      <field><name>RawText</name><xpath>raw_text</xpath><type>String</type></field>
+      <field><name>StationIcao</name><xpath>station_id</xpath><type>String</type></field>
+      <field><name>ObsTimeStr</name><xpath>observation_time</xpath><type>String</type></field>
+      <field><name>Temperature_C</name><xpath>temp_c</xpath><type>Number</type></field>
+      <field><name>Dewpoint_C</name><xpath>dewpoint_c</xpath><type>Number</type></field>
+      <field><name>WindSpeed_kt</name><xpath>wind_speed_kt</xpath><type>Number</type></field>
+    </fields>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
     <GUI><xloc>80</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+  </step>
+  <step>
     <name>Convert &amp; Magnus RH</name>
     <type>Janino</type>
     <description>wind*0.514444, tinh RH theo Magnus, co IsCor tu raw_text</description>
-    <distribute>Y</distribute>
+    <distribute>N</distribute>
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <formula><field_name>WindSpeed_ms</field_name><formula_string>WindSpeed_kt == null ? null : Math.round(WindSpeed_kt * 0.514444 * 100.0) / 100.0</formula_string><value_type>Number</value_type></formula>
+    <formula><field_name>Humidity_Pct</field_name><formula_string>(Temperature_C == null || Dewpoint_C == null) ? null : Math.min(100.0, Math.max(0.0, 100.0 * Math.exp(17.625*Dewpoint_C/(243.04+Dewpoint_C)) / Math.exp(17.625*Temperature_C/(243.04+Temperature_C))))</formula_string><value_type>Number</value_type></formula>
+    <formula><field_name>IsCor</field_name><formula_string>RawText != null &amp;&amp; RawText.contains(" COR ") ? 1L : 0L</formula_string><value_type>Integer</value_type></formula>
+    <formula><field_name>Precip_mm</field_name><formula_string>(Double)null</formula_string><value_type>Number</value_type></formula>
+    <formula><field_name>ObsMillis</field_name><formula_string>javax.xml.bind.DatatypeConverter.parseDateTime(ObsTimeStr).getTimeInMillis()</formula_string><value_type>Integer</value_type></formula>
+    <formula><field_name>ReportMinute</field_name><formula_string>(ObsMillis / 60000L) % 60L</formula_string><value_type>Integer</value_type></formula>
+    <formula><field_name>MinutePrio</field_name><formula_string>ReportMinute == 0L ? 0L : 1L</formula_string><value_type>Integer</value_type></formula>
+    <formula><field_name>FloorMillis</field_name><formula_string>(ObsMillis / 3600000L) * 3600000L</formula_string><value_type>Integer</value_type></formula>
+    <formula><field_name>ObservationUtc</field_name><formula_string>new java.sql.Timestamp(FloorMillis)</formula_string><value_type>Timestamp</value_type></formula>
+    <formula><field_name>DateKey</field_name><formula_string>Integer.parseInt(new java.text.SimpleDateFormat("yyyyMMdd").format(new java.util.Date(FloorMillis + 7L*3600000L)))</formula_string><value_type>Integer</value_type></formula>
+    <formula><field_name>HourKey</field_name><formula_string>Integer.parseInt(new java.text.SimpleDateFormat("HH").format(new java.util.Date(FloorMillis + 7L*3600000L)))</formula_string><value_type>Integer</value_type></formula>
+    <formula><field_name>ObsDate</field_name><formula_string>new java.sql.Date(FloorMillis + 7L*3600000L)</formula_string><value_type>Date</value_type></formula>
+    <formula><field_name>SourceKey</field_name><formula_string>2L</formula_string><value_type>Integer</value_type></formula>
+    <formula><field_name>BatchId_DD</field_name><formula_string>1L</formula_string><value_type>Integer</value_type></formula>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
     <GUI><xloc>250</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+  </step>
+  <step>
     <name>Insert FactMetarReport</name>
     <type>InsertUpdate</type>
     <description>[Nang cao #18] Luu toan bo ban tin goc + COR vao core.FactMetarReport</description>
@@ -84,37 +109,81 @@
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
     <connection>PJICO_DWH</connection><schema>core</schema><table>FactMetarReport</table>
+    <lookup>
+      <key><name>StationIcao</name><field>StationIcao</field><condition>=</condition></key>
+      <key><name>ObservationUtc</name><field>ObservationUtc</field><condition>=</condition></key>
+      <value><name>DateKey</name><rename>DateKey</rename><update>N</update></value>
+      <value><name>HourKey</name><rename>HourKey</rename><update>N</update></value>
+      <value><name>SourceKey</name><rename>SourceKey</rename><update>N</update></value>
+      <value><name>ReportMinute</name><rename>ReportMinute</rename><update>N</update></value>
+      <value><name>IsCor</name><rename>IsCor</rename><update>N</update></value>
+      <value><name>Temperature_C</name><rename>Temperature_C</rename><update>N</update></value>
+      <value><name>Dewpoint_C</name><rename>Dewpoint_C</rename><update>N</update></value>
+      <value><name>WindSpeed_ms</name><rename>WindSpeed_ms</rename><update>N</update></value>
+      <value><name>RawText</name><rename>RawText</rename><update>N</update></value>
+      <value><name>BatchId_DD</name><rename>BatchId_DD</rename><update>N</update></value>
+    </lookup>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>430</xloc><yloc>60</yloc><draw>Y</draw></GUI>
-  </step>  <step>
-    <name>Sort &amp; Dedup METAR</name>
-    <type>Unique</type>
-    <description>Lop 2: Uu tien phut 00 &gt; 30; cung phut uu tien COR moi nhat</description>
+    <GUI><xloc>450</xloc><yloc>60</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Sort METAR Priority</name>
+    <type>SortRows</type>
+    <description>Sap xep StationIcao, DateKey, HourKey, MinutePrio ASC, IsCor DESC</description>
     <distribute>Y</distribute>
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <fields>
+      <field><name>StationIcao</name><ascending>Y</ascending></field>
+      <field><name>DateKey</name><ascending>Y</ascending></field>
+      <field><name>HourKey</name><ascending>Y</ascending></field>
+      <field><name>MinutePrio</name><ascending>Y</ascending></field>
+      <field><name>IsCor</name><ascending>N</ascending></field>
+    </fields>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>430</xloc><yloc>180</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>430</xloc><yloc>190</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Unique METAR Hourly</name>
+    <type>Unique</type>
+    <description>Lop 2: Giu 1 dong uu tien phut 00 &gt; 30 va ban COR moi nhat</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields><field><name>StationIcao</name></field><field><name>DateKey</name></field><field><name>HourKey</name></field></fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>610</xloc><yloc>190</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>Lookup Dims (4 N02 pts)</name>
     <type>DBLookup</type>
-    <description>Anh xa VVCI sang 4 diem N02 theo ngay hieu luc</description>
+    <description>Anh xa VVCI sang 4 diem N02 theo ngay hieu luc va DataFlagKey</description>
     <distribute>Y</distribute>
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
     <connection>PJICO_DWH</connection>
+    <lookup>
+      <schema>core</schema><table>DimLocation</table>
+      <key><name>StationIcao</name><field>StationIcao</field><condition>=</condition></key>
+      <key><name>ObsDate</name><field>EffectiveDate</field><condition>&lt;=</condition></key>
+      <key><name>ObsDate</name><field>ExpiryDate</field><condition>&gt;</condition></key>
+      <value><name>LocationKey</name><rename>LocationKey</rename><default>-1</default><type>Integer</type></value>
+    </lookup>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>630</xloc><yloc>180</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>790</xloc><yloc>190</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>Upsert FactWeatherHourly</name>
     <type>DBProc</type>
     <description>Lop 3: Goi etl.usp_UpsertWeatherHourly (COR cap nhat DataFlagKey)</description>
@@ -122,10 +191,29 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    <connection>PJICO_DWH</connection><procedure>etl.usp_UpsertWeatherHourly</procedure>
+    <connection>PJICO_DWH</connection>
+    <procedure>etl.usp_UpsertWeatherHourly</procedure>
+    <lookup>
+      <arg><name>DateKey</name><direction>IN</direction><type>Integer</type></arg>
+      <arg><name>HourKey</name><direction>IN</direction><type>Integer</type></arg>
+      <arg><name>LocationKey</name><direction>IN</direction><type>Integer</type></arg>
+      <arg><name>SourceKey</name><direction>IN</direction><type>Integer</type></arg>
+      <arg><name>DataFlagKey</name><direction>IN</direction><type>Integer</type></arg>
+      <arg><name>LoadDateKey</name><direction>IN</direction><type>Integer</type></arg>
+      <arg><name>Temperature_C</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>Dewpoint_C</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>Humidity_Pct</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>Precip_mm</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>WindSpeed_ms</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>BatchId_DD</name><direction>IN</direction><type>Integer</type></arg>
+      <arg><name>ObservationUtc</name><direction>IN</direction><type>Timestamp</type></arg>
+      <arg><name>ActionTaken</name><direction>OUT</direction><type>String</type></arg>
+    </lookup>
+    <result><name/><type>String</type></result>
+    <auto_commit>N</auto_commit>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>840</xloc><yloc>180</yloc><draw>Y</draw></GUI>
+    <GUI><xloc>980</xloc><yloc>190</yloc><draw>Y</draw></GUI>
   </step>
 </transformation>

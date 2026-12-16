@@ -4,7 +4,7 @@
 # ============================================================================
 param(
     [string]$PdiHome = "C:\data-integration",
-    [string]$JobDir  = "C:\Users\ADMIN\.gemini\antigravity\scratch\IS237_PJICO_DWH_N02\03_pentaho",
+    [string]$JobDir  = $PSScriptRoot,
     [string]$LogDir  = "C:\staging\_logs"
 )
 

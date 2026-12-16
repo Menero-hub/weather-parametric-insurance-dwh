@@ -1,10 +1,10 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <transformation>
   <info>
     <name>T_LOAD_DIM_LOCATION</name>
     <description>Lam sach ten tinh, tra province_abbr.csv &amp; v1/v2 JSON, tinh Haversine, nap DimLocation (SCD 1/2/3)</description>
     <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
-    <trans_version>1.0</trans_version>
+    <trans_version>2.0</trans_version>
     <directory>/</directory>
     <parameters/>
     <size_rowset>10000</size_rowset>
@@ -44,9 +44,20 @@
   </connection>
   <order>
     <hop><from>Read locations.csv</from><to>Normalize Province Name</to><enabled>Y</enabled></hop>
-    <hop><from>Normalize Province Name</from><to>Lookup v1 &amp; v2 JSON</to><enabled>Y</enabled></hop>
-    <hop><from>Lookup v1 &amp; v2 JSON</from><to>Calc Haversine &amp; Rep</to><enabled>Y</enabled></hop>
-    <hop><from>Calc Haversine &amp; Rep</from><to>Upsert DimLocation SCD123</to><enabled>Y</enabled></hop>
+    <hop><from>Normalize Province Name</from><to>Lookup Abbr Mapping</to><enabled>Y</enabled></hop>
+    <hop><from>Read province_abbr.csv</from><to>Lookup Abbr Mapping</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup Abbr Mapping</from><to>Resolve Clean Key</to><enabled>Y</enabled></hop>
+    <hop><from>Read v1 Provinces JSON</from><to>Strip v1 Codename Prefix</to><enabled>Y</enabled></hop>
+    <hop><from>Strip v1 Codename Prefix</from><to>Lookup v1 Province Code</to><enabled>Y</enabled></hop>
+    <hop><from>Resolve Clean Key</from><to>Lookup v1 Province Code</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup v1 Province Code</from><to>Calc Haversine &amp; Anchor</to><enabled>Y</enabled></hop>
+    <hop><from>Calc Haversine &amp; Anchor</from><to>Upsert DimLocation SCD123</to><enabled>Y</enabled></hop>
+    <hop><from>Upsert DimLocation SCD123</from><to>Lookup Ward Merger v2</to><enabled>Y</enabled></hop>
+    <hop><from>Read Ward Verification v2</from><to>Lookup Ward Merger v2</to><enabled>Y</enabled></hop>
+    <hop><from>Read v2 Provinces JSON</from><to>Lookup v2 Province Info</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup Ward Merger v2</from><to>Lookup v2 Province Info</to><enabled>Y</enabled></hop>
+    <hop><from>Lookup v2 Province Info</from><to>Set v2 EffectiveDate</to><enabled>Y</enabled></hop>
+    <hop><from>Set v2 EffectiveDate</from><to>Upsert DimLocation v2 (2025-07-01)</to><enabled>Y</enabled></hop>
   </order>
   <step>
     <name>Read locations.csv</name>
@@ -56,51 +67,165 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    <filename>${CONFIG_LOCATIONS}</filename><separator>,</separator><header>Y</header>
+    <filename>${CONFIG_LOCATIONS}</filename>
+    <filename_field/>
+    <rownum_field/>
+    <include_filename>N</include_filename>
+    <separator>,</separator>
+    <enclosure>"</enclosure>
+    <header>Y</header>
+    <buffer_size>50000</buffer_size>
+    <lazy_conversion>N</lazy_conversion>
+    <add_filename_result>N</add_filename_result>
+    <parallel>N</parallel>
+    <newline_possible>N</newline_possible>
+    <encoding>UTF-8</encoding>
+    <fields>
+      <field><name>LocationCode</name><type>String</type><length>20</length><precision>-1</precision><trim_type>both</trim_type></field>
+      <field><name>LocationName</name><type>String</type><length>100</length><precision>-1</precision><trim_type>both</trim_type></field>
+      <field><name>Lat</name><type>Number</type><format>#0.000000</format><length>9</length><precision>6</precision><trim_type>both</trim_type></field>
+      <field><name>Long</name><type>Number</type><format>#0.000000</format><length>9</length><precision>6</precision><trim_type>both</trim_type></field>
+      <field><name>StationIcao</name><type>String</type><length>4</length><precision>-1</precision><trim_type>both</trim_type></field>
+      <field><name>ProvinceNameRaw</name><type>String</type><length>100</length><precision>-1</precision><trim_type>both</trim_type></field>
+    </fields>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
     <GUI><xloc>80</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
-    <name>Normalize Province Name</name>
-    <type>Janino</type>
-    <description>Bo tien to TP./Tinh, bo dau, doi d, tra province_abbr.csv</description>
+  </step>
+  <step>
+    <name>Read province_abbr.csv</name>
+    <type>CsvInput</type>
+    <description>Doc bang viet tat tu tep cau hinh ngoai</description>
     <distribute>Y</distribute>
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <filename>${CONFIG_PROVINCE_ABBR}</filename><separator>,</separator><enclosure>"</enclosure><header>Y</header><encoding>UTF-8</encoding>
+    <fields>
+      <field><name>RawAbbr</name><type>String</type><length>50</length><trim_type>both</trim_type></field>
+      <field><name>StandardCodenameV1</name><type>String</type><length>100</length><trim_type>both</trim_type></field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>80</xloc><yloc>270</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Normalize Province Name</name>
+    <type>Janino</type>
+    <description>Bo tien to TP./Tinh, bo dau, doi d-&gt;d, khoang trang -&gt; _</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <formula><field_name>CleanKey</field_name><formula_string>java.text.Normalizer.normalize(ProvinceNameRaw.toLowerCase().replaceAll("^(tp\.?|thanh pho|tinh|t\.)\s*", "").replace('đ','d'), java.text.Normalizer.Form.NFD).replaceAll("\p{InCombiningDiacriticalMarks}+", "").replaceAll("[\s-]+", "_").replaceAll("^_|_$", "")</formula_string><value_type>String</value_type><value_length>100</value_length></formula>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
     <GUI><xloc>250</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
-    <name>Lookup v1 &amp; v2 JSON</name>
+  </step>
+  <step>
+    <name>Lookup Abbr Mapping</name>
     <type>StreamLookup</type>
-    <description>So khop codename v1 va province_code v2</description>
+    <description>Anh xa viet tat qua province_abbr.csv</description>
     <distribute>Y</distribute>
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <from>Read province_abbr.csv</from><input_sorted>N</input_sorted>
+    <lookup><key><name>CleanKey</name><field>RawAbbr</field></key><value><name>StandardCodenameV1</name><rename>MappedCodename</rename><default/><type>String</type></value></lookup>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>430</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
-    <name>Calc Haversine &amp; Rep</name>
+    <GUI><xloc>420</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Resolve Clean Key</name>
     <type>Janino</type>
-    <description>Tinh khoang cach toi VVCI (20.823, 106.727) va co &lt;= 50km</description>
+    <description>Uu tien ma viet tat da anh xa tu province_abbr.csv neu co</description>
     <distribute>Y</distribute>
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    
+    <formula><field_name>ResolvedKey</field_name><formula_string>(MappedCodename != null &amp;&amp; MappedCodename.trim().length() &gt; 0) ? MappedCodename.trim() : CleanKey</formula_string><value_type>String</value_type><value_length>100</value_length></formula>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>610</xloc><yloc>140</yloc><draw>Y</draw></GUI>
-  </step>  <step>
+    <GUI><xloc>510</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Read v1 Provinces JSON</name>
+    <type>JsonInput</type>
+    <description>Doc danh muc tinh v1 (63 tinh)</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <file><name>${STAGING_ROOT}/danhmuc/inbox</name><filemask>dm_v1_.*\.json</filemask></file>
+    <fields>
+      <field><name>ProvCodeV1</name><path>$.[*].code</path><type>Integer</type></field>
+      <field><name>ProvNameV1</name><path>$.[*].name</path><type>String</type></field>
+      <field><name>ProvDivV1</name><path>$.[*].division_type</path><type>String</type></field>
+      <field><name>ProvCodenameV1</name><path>$.[*].codename</path><type>String</type></field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>340</xloc><yloc>270</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Strip v1 Codename Prefix</name>
+    <type>Janino</type>
+    <description>Bo tien to tinh_ / thanh_pho_ truoc khi so khop (Muc 5.1 buoc 2.2)</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <formula><field_name>ProvCleanKeyV1</field_name><formula_string>ProvCodenameV1 == null ? "" : ProvCodenameV1.replaceFirst("^(tinh_|thanh_pho_)", "")</formula_string><value_type>String</value_type><value_length>100</value_length></formula>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>500</xloc><yloc>270</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Lookup v1 Province Code</name>
+    <type>StreamLookup</type>
+    <description>So khop ResolvedKey voi ProvCleanKeyV1 de lay ma tinh chuan</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <from>Strip v1 Codename Prefix</from><input_sorted>N</input_sorted>
+    <lookup><key><name>ResolvedKey</name><field>ProvCleanKeyV1</field></key>
+      <value><name>ProvCodeV1</name><rename>ProvinceCode</rename><default>-1</default><type>Integer</type></value>
+      <value><name>ProvNameV1</name><rename>ProvinceName</rename><default>Chưa xác định</default><type>String</type></value>
+      <value><name>ProvDivV1</name><rename>DivisionType</rename><default>Không xác định</default><type>String</type></value>
+    </lookup>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>620</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Calc Haversine &amp; Anchor</name>
+    <type>Janino</type>
+    <description>Tinh khoang cach toi VVCI (20.823, 106.727) va gan vung Bac</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <formula><field_name>StationLat</field_name><formula_string>Double.parseDouble("${ANCHOR_LAT}")</formula_string><value_type>Number</value_type></formula>
+    <formula><field_name>StationLong</field_name><formula_string>Double.parseDouble("${ANCHOR_LONG}")</formula_string><value_type>Number</value_type></formula>
+    <formula><field_name>CatalogVersion</field_name><formula_string>"v1"</formula_string><value_type>String</value_type></formula>
+    <formula><field_name>Region</field_name><formula_string>"Bắc"</formula_string><value_type>String</value_type></formula>
+    <formula><field_name>EffectiveDate</field_name><formula_string>java.sql.Date.valueOf("2020-01-01")</formula_string><value_type>Date</value_type></formula>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>770</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
     <name>Upsert DimLocation SCD123</name>
     <type>DBProc</type>
     <description>Goi etl.usp_UpsertDimLocation (idempotent, TC11)</description>
@@ -108,10 +233,147 @@
     <custom_distribution/>
     <copies>1</copies>
     <partitioning><method>none</method><schema_name/></partitioning>
-    <connection>PJICO_DWH</connection><procedure>etl.usp_UpsertDimLocation</procedure>
+    <connection>PJICO_DWH</connection>
+    <procedure>etl.usp_UpsertDimLocation</procedure>
+    <lookup>
+      <arg><name>LocationCode</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>LocationName</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>Lat</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>Long</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>StationIcao</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>StationLat</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>StationLong</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>CatalogVersion</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>ProvinceCode</name><direction>IN</direction><type>Integer</type></arg>
+      <arg><name>ProvinceName</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>DivisionType</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>Region</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>EffectiveDate</name><direction>IN</direction><type>Date</type></arg>
+    </lookup>
+    <result><name/><type>String</type></result><auto_commit>N</auto_commit>
     <attributes/>
     <cluster_schema/>
     <remotesteps><input/><output/></remotesteps>
-    <GUI><xloc>810</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+    <GUI><xloc>950</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Read Ward Verification v2</name>
+    <type>JsonInput</type>
+    <description>Doc ket qua doi chieu phuong/xa tu API from-legacy sang ma tinh moi v2</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <file><name>${STAGING_ROOT}/danhmuc/inbox</name><filemask>dm_ward_verification_.*\.json</filemask></file>
+    <fields>
+      <field><name>OldProvCodeCheck</name><path>$.[*].old_province_code</path><type>Integer</type></field>
+      <field><name>NewProvCodeCheck</name><path>$.[*].unique_new_province_codes[0]</path><type>Integer</type></field>
+      <field><name>IsWardConsistent</name><path>$.[*].consistent</path><type>Boolean</type></field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>950</xloc><yloc>270</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Lookup Ward Merger v2</name>
+    <type>StreamLookup</type>
+    <description>Anh xa ma tinh cu -&gt; ma tinh moi v2 (chi nap khi consistent=true)</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <from>Read Ward Verification v2</from><input_sorted>N</input_sorted>
+    <lookup><key><name>ProvinceCode</name><field>OldProvCodeCheck</field></key>
+      <value><name>NewProvCodeCheck</name><rename>ProvinceCodeV2</rename><default>-1</default><type>Integer</type></value>
+      <value><name>IsWardConsistent</name><rename>IsWardConsistent</rename><default>N</default><type>Boolean</type></value>
+    </lookup>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>1120</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Read v2 Provinces JSON</name>
+    <type>JsonInput</type>
+    <description>Doc danh muc tinh v2 (34 tinh/thanh tu 01/07/2025)</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <file><name>${STAGING_ROOT}/danhmuc/inbox</name><filemask>dm_v2_.*\.json</filemask></file>
+    <fields>
+      <field><name>ProvCodeV2Master</name><path>$.[*].code</path><type>Integer</type></field>
+      <field><name>ProvNameV2</name><path>$.[*].name</path><type>String</type></field>
+      <field><name>ProvDivV2</name><path>$.[*].division_type</path><type>String</type></field>
+    </fields>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>1120</xloc><yloc>270</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Lookup v2 Province Info</name>
+    <type>StreamLookup</type>
+    <description>Lay ten tinh va loai don vi chuan tu danh muc v2</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <from>Read v2 Provinces JSON</from><input_sorted>N</input_sorted>
+    <lookup><key><name>ProvinceCodeV2</name><field>ProvCodeV2Master</field></key>
+      <value><name>ProvNameV2</name><rename>ProvinceNameV2</rename><default>Chưa xác định</default><type>String</type></value>
+      <value><name>ProvDivV2</name><rename>DivisionTypeV2</rename><default>Không xác định</default><type>String</type></value>
+    </lookup>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>1280</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Set v2 EffectiveDate</name>
+    <type>Janino</type>
+    <description>Thiet lap CatalogVersion='v2' va EffectiveDate='2025-07-01'</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <formula><field_name>CatalogVersionV2</field_name><formula_string>"v2"</formula_string><value_type>String</value_type></formula>
+    <formula><field_name>EffectiveDateV2</field_name><formula_string>java.sql.Date.valueOf("2025-07-01")</formula_string><value_type>Date</value_type></formula>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>1430</xloc><yloc>140</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Upsert DimLocation v2 (2025-07-01)</name>
+    <type>DBProc</type>
+    <description>Cap nhat phien ban v2 (SCD Type 2 + Type 3, idempotent TC11)</description>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection>
+    <procedure>etl.usp_UpsertDimLocation</procedure>
+    <lookup>
+      <arg><name>LocationCode</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>LocationName</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>Lat</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>Long</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>StationIcao</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>StationLat</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>StationLong</name><direction>IN</direction><type>Number</type></arg>
+      <arg><name>CatalogVersionV2</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>ProvinceCodeV2</name><direction>IN</direction><type>Integer</type></arg>
+      <arg><name>ProvinceNameV2</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>DivisionTypeV2</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>Region</name><direction>IN</direction><type>String</type></arg>
+      <arg><name>EffectiveDateV2</name><direction>IN</direction><type>Date</type></arg>
+    </lookup>
+    <result><name/><type>String</type></result><auto_commit>N</auto_commit>
+    <attributes/>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>1590</xloc><yloc>140</yloc><draw>Y</draw></GUI>
   </step>
 </transformation>

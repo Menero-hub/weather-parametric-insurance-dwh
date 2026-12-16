@@ -11,6 +11,9 @@
 
 USE PJICO_DWH;
 GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
 
 /* ============================================================================
    1. core.FactWeatherHourly (Periodic Snapshot Fact)

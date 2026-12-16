@@ -9,6 +9,9 @@
 
 USE PJICO_DWH;
 GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
 
 /* ============================================================================
    1. UNIQUE INDEX TREN KHOA GRAIN (LUOI AN TOAN CUOI CUNG CHONG TRUNG)

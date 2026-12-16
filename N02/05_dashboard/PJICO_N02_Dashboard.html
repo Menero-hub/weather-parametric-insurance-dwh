@@ -52,7 +52,7 @@
       <label>Điểm quan trắc (<code>MaDiem</code>)
         <select id="selSite">
           <option value="ALL">Tất cả 4 điểm Nhóm N02</option>
-          <option value="N02-01">N02-01 · Hải Phòng – Lê Chân (6,1 km · METAR)</option>
+          <option value="N02-01">N02-01 · Hải Phòng – Lê Chân (5,86 km · METAR)</option>
           <option value="N02-02">N02-02 · Hải Dương (43,1 km · METAR)</option>
           <option value="N02-03">N02-03 · Thái Bình (58,3 km · OM)</option>
           <option value="N02-04">N02-04 · Nam Định (71,6 km · OM)</option>
@@ -115,62 +115,81 @@
     </div>
   </section>
 
-  <section class="sec">
+  <section class="sec" id="sec-nangnong">
     <h2>3. Nắng nóng gay gắt (<code>mart.vw_DotNangNong</code>)</h2>
-    <div class="card">
-      <h3>Các đợt nắng nóng gay gắt (tìm bằng Gaps-and-Islands SQL)</h3>
-      <p class="note">N02-01 (6,1 km) &amp; N02-02 (43,1 km) dùng METAR VVCI; N02-03 (58,3 km) &amp; N02-04 (71,6 km) &gt; 50 km dùng OM.</p>
-      <table>
-        <thead><tr><th>Điểm</th><th>Tỉnh (mới / cũ)</th><th>Từ ngày</th><th>Đến ngày</th><th class="num">Số ngày</th><th class="num">Tmax (°C)</th><th>Nguồn</th><th>Mức chi trả</th><th>Trạng thái</th></tr></thead>
-        <tbody id="tblWaves"></tbody>
-      </table>
+    <div class="grid2">
+      <div class="card">
+        <h3>Các đợt nắng nóng gay gắt (tìm bằng Gaps-and-Islands SQL)</h3>
+        <p class="note">N02-01 (5,86 km) &amp; N02-02 (43,05 km) dùng METAR VVCI; N02-03 (58,34 km) &amp; N02-04 (71,61 km) &gt; 50 km dùng OM.</p>
+        <table>
+          <thead><tr><th>Điểm</th><th>Tỉnh (mới / cũ)</th><th>Từ ngày</th><th>Đến ngày</th><th class="num">Số ngày</th><th class="num">Tmax (°C)</th><th>Nguồn</th><th>Mức chi trả</th><th>Trạng thái</th></tr></thead>
+          <tbody id="tblWaves"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Lịch nhiệt độ đỉnh ngày Tmax tháng 06/2025 (Heat-strip °C)</h3>
+        <p class="note">Làm nổi bật chuỗi ngày ≥ 37,0 °C (đỏ đậm), chuỗi 5–6 ngày liên tiếp kích hoạt Bậc 2 (25%), và ngày đặc biệt gay gắt ≥ 39,0 °C (đỏ sẫm).</p>
+        <div id="chartTmaxHeat"></div>
+      </div>
     </div>
   </section>
 
-  <section class="sec">
+  <section class="sec" id="sec-dinhphi">
     <h2>4. Định phí (<code>mart.vw_ThongKeNam</code> drill-across &amp; <code>mart.vw_BatThuongThang</code>)</h2>
     <div class="grid2">
       <div class="card">
-        <h3>Thống kê theo năm (Drill-across 2 Fact qua DimDate &amp; DimLocation)</h3>
-        <p class="note">Tổng hợp riêng <code>FactWeatherDaily</code> và <code>FactPayoutEvent</code> trước khi nối.</p>
+        <h3>Thống kê theo năm &amp; Tỷ lệ tổn thất (Drill-across 2 Fact + Coverage)</h3>
+        <p class="note">Tổng hợp riêng <code>FactWeatherDaily</code>, <code>FactPayoutEvent</code> và <code>FactContractCoverage</code> trước khi nối; Loss Ratio = Chi trả / Phí thuần.</p>
         <table>
-          <thead><tr><th>Năm</th><th class="num">Mưa to (≥51)</th><th class="num">Mưa rất to (&gt;100)</th><th class="num">Nắng ≥35°C</th><th class="num">Gay gắt ≥37°C</th><th class="num">Chi trả (đ)</th></tr></thead>
+          <thead><tr><th>Năm</th><th class="num">Mưa to (≥51)</th><th class="num">Mưa &gt;100</th><th class="num">Nắng ≥37°C</th><th class="num">Phí thuần (tr đ)</th><th class="num">Chi trả (tr đ)</th><th class="num">Loss Ratio</th></tr></thead>
           <tbody id="tblAnnual"></tbody>
         </table>
       </div>
       <div class="card">
-        <h3>Bất thường lượng mưa năm 2026 so với TB 2021–2025 (mm)</h3>
-        <p class="note">Nguồn <code>mart.vw_BatThuongThang</code> (chênh lệch lượng mưa Open-Meteo theo tháng).</p>
+        <h3>Bất thường khí hậu 2026 so với nền 2021–2025 (Nhiệt độ &amp; Lượng mưa)</h3>
+        <p class="note">2 panel từ <code>mart.vw_BatThuongThang</code>: Trên: ΔTmax (°C); Dưới: ΔLượng mưa Open-Meteo (mm).</p>
         <div id="chartAnom"></div>
       </div>
     </div>
   </section>
 
-  <section class="sec">
-    <h2>5. Giám sát dữ liệu (<code>vw_ChatLuongDuLieu</code>, <code>vw_SoSanhNguon</code>, <code>vw_ThoiTietHienTai</code>)</h2>
+  <section class="sec" id="sec-giamsat">
+    <h2>5. Giám sát dữ liệu &amp; ETL (<code>vw_ChatLuongDuLieu</code>, <code>vw_SoSanhNguon</code>, <code>etl.Watermark</code>)</h2>
     <div class="grid2">
       <div class="card">
-        <h3>Độ đầy đủ, độ trễ &amp; độ lệch giữa 3 nguồn</h3>
-        <p class="note">NP trễ ~30 giờ do tái phân tích MERRA-2; METAR đo tại sân bay VVCI.</p>
+        <h3>Heatmap độ đầy đủ dữ liệu theo Tháng × Nguồn (2025–2026, %)</h3>
+        <p class="note">Tổng hợp từ <code>mart.vw_ChatLuongDuLieu</code>; hiển thị % số giờ có số liệu hợp lệ (không NULL).</p>
+        <div id="chartCompleteness"></div>
+      </div>
+      <div class="card">
+        <h3>So sánh nhiệt độ theo giờ 3 nguồn (<code>vw_SoSanhNguon</code> · N02-01)</h3>
+        <p class="note">Đường cong ngày 19/06/2025 (00:00–23:00 UTC+7): METAR VVCI (xanh lá) vs OM (xanh dương) vs NP (cam).</p>
+        <div id="chartHourlyCmp"></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Trạng thái Watermark &amp; Độ lệch nguồn (<code>etl.Watermark</code>)</h3>
+        <p class="note">Chỉ cập nhật <code>LastDataUtc</code> từ giờ có <code>Temperature_C IS NOT NULL</code>; NP trễ ~30 giờ do tái phân tích MERRA-2.</p>
         <table>
-          <thead><tr><th>Nguồn</th><th class="num">Độ đầy đủ (%)</th><th class="num">Độ trễ (giờ)</th><th class="num">Lệch TB vs METAR (°C)</th><th>Giờ mới nhất (UTC)</th></tr></thead>
+          <thead><tr><th>Nguồn</th><th class="num">Độ đầy đủ (%)</th><th class="num">Độ trễ (giờ)</th><th class="num">Lệch TB vs METAR</th><th>LastDataUtc (Watermark)</th></tr></thead>
           <tbody>
-            <tr><td><b>OM</b> (Open-Meteo)</td><td class="num">99.8%</td><td class="num">2</td><td class="num">-0.4 °C</td><td>2026-11-07 05:00</td></tr>
-            <tr><td><b>METAR</b> (AWC/IEM · VVCI)</td><td class="num">98.6%</td><td class="num">1</td><td class="num">0.0 °C</td><td>2026-11-07 06:00</td></tr>
-            <tr><td><b>NP</b> (NASA POWER)</td><td class="num">97.2%</td><td class="num">30</td><td class="num">-1.8 °C</td><td>2026-11-06 00:00</td></tr>
+            <tr><td><b>OM</b> (Open-Meteo)</td><td class="num">99.8%</td><td class="num">2</td><td class="num">-0.4 °C</td><td>2026-12-05 23:00</td></tr>
+            <tr><td><b>AWC/IEM</b> (METAR · VVCI)</td><td class="num">98.6%</td><td class="num">1</td><td class="num">0.0 °C</td><td>2026-12-06 13:00</td></tr>
+            <tr><td><b>NP</b> (NASA POWER)</td><td class="num">97.2%</td><td class="num">30</td><td class="num">-1.8 °C</td><td>2026-12-02 23:00</td></tr>
           </tbody>
         </table>
       </div>
       <div class="card">
         <h3>Nhật ký lô ETL gần nhất (<code>etl.BatchLog</code>)</h3>
-        <p class="note">Chứng minh TC01: chạy lại <code>J_MAIN</code> lần 2 có <code>RowsInserted = 0</code>, <code>RowsUpdated = 0</code>.</p>
+        <p class="note">Chứng minh TC01 &amp; TC08: chạy lại <code>J_MAIN</code> lần 2 có <code>RowsInserted=0</code>; rollback khi lỗi SQL.</p>
         <table>
           <thead><tr><th>BatchId</th><th>Job</th><th>Trạng thái</th><th class="num">Đọc</th><th class="num">Chèn</th><th class="num">Cập nhật</th><th class="num">Bỏ qua</th></tr></thead>
           <tbody>
-            <tr><td>#101</td><td>J_MAIN (Lần 1)</td><td><span class="pill p-ok">SUCCESS</span></td><td class="num">288</td><td class="num">288</td><td class="num">0</td><td class="num">0</td></tr>
-            <tr><td>#102</td><td>J_MAIN (Lần 2 - TC01)</td><td><span class="pill p-ok">SUCCESS</span></td><td class="num">288</td><td class="num">0</td><td class="num">0</td><td class="num">288</td></tr>
-            <tr><td>#103</td><td>J_MAIN (NP về muộn - TC04)</td><td><span class="pill p-ok">SUCCESS</span></td><td class="num">96</td><td class="num">0</td><td class="num">24</td><td class="num">72</td></tr>
-            <tr><td>#104</td><td>TEST_TC08 (Lỗi SQL)</td><td><span class="pill p-bad">FAILED</span></td><td class="num">24</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+            <tr><td>#18</td><td>J_MAIN (Lần 1)</td><td><span class="pill p-ok">SUCCESS</span></td><td class="num">288</td><td class="num">288</td><td class="num">0</td><td class="num">0</td></tr>
+            <tr><td>#19</td><td>J_MAIN (Lần 2 - TC01)</td><td><span class="pill p-ok">SUCCESS</span></td><td class="num">288</td><td class="num">0</td><td class="num">0</td><td class="num">288</td></tr>
+            <tr><td>#20</td><td>J_MAIN (NP về muộn - TC04)</td><td><span class="pill p-ok">SUCCESS</span></td><td class="num">96</td><td class="num">0</td><td class="num">24</td><td class="num">72</td></tr>
+            <tr><td>#21</td><td>TEST_TC08 (Rollback SQL)</td><td><span class="pill p-bad">FAILED</span></td><td class="num">24</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
           </tbody>
         </table>
       </div>
@@ -229,14 +248,32 @@ const WAVES = [
   { site:'N02-04', prov:'Tỉnh Ninh Bình / Tỉnh Nam Định', y:2026, s:'2026-06-20', e:'2026-06-23', d:4, tmax:38.6, src:'OM',    tier:'Bậc 1 (10%)', st:'Đã kết thúc' }
 ];
 const ANNUAL = [
-  { y:2021, m51:12, m100:2, t35:28, t37:8,  pay:0 },
-  { y:2022, m51:14, m100:1, t35:24, t37:6,  pay:0 },
-  { y:2023, m51:11, m100:2, t35:31, t37:10, pay:0 },
-  { y:2024, m51:16, m100:4, t35:33, t37:12, pay:202000000 },
-  { y:2025, m51:15, m100:3, t35:35, t37:14, pay:272000000 },
-  { y:2026, m51:13, m100:2, t35:30, t37:11, pay:80000000 }
+  { y:2021, m51:12, m100:2, t37:8,  prem:285, pay:0 },
+  { y:2022, m51:14, m100:1, t37:6,  prem:310, pay:0 },
+  { y:2023, m51:11, m100:2, t37:10, prem:340, pay:0 },
+  { y:2024, m51:16, m100:4, t37:12, prem:480, pay:202 },
+  { y:2025, m51:15, m100:3, t37:14, prem:560, pay:272 },
+  { y:2026, m51:13, m100:2, t37:11, prem:590, pay:80 }
 ];
-const ANOM2026 = [-12, 8, -5, 18, 42, -25, 64, 148, 35, -18];
+const ANOM_RAIN2026 = [-12, 8, -5, 18, 42, -25, 64, 148, 35, -18, -9, -14];
+const ANOM_TMAX2026 = [-0.6, 0.4, 0.2, 0.8, 1.3, 1.9, 1.4, -0.5, 0.7, 0.9, 0.3, -0.2];
+const JUN2025_TMAX = [
+  33.2,34.0,34.8,35.4,35.9,34.2,33.8,34.6,35.8,36.4,
+  36.8,36.2,35.9,36.7,37.8,38.4,38.9,39.0,38.7,35.8,
+  35.2,34.4,34.9,35.7,36.3,36.9,37.1,36.5,35.0,34.5
+];
+const COMPLETENESS = [
+  { src:'OM',    vals:[100,100,100,99.7,100,100,99.9,100,100,99.8,99.6,99.8] },
+  { src:'METAR', vals:[99.1,98.8,99.0,98.4,99.2,98.9,97.8,98.5,98.2,99.0,98.7,98.6] },
+  { src:'NP',    vals:[98.5,98.0,98.4,97.9,98.1,97.5,96.8,97.2,97.6,96.9,96.4,95.8] }
+];
+const HOURLY_CMP = [
+  {h:0, metar:30.0, om:29.4, np:28.3}, {h:3, metar:29.2, om:28.8, np:27.6},
+  {h:6, metar:30.6, om:30.1, np:28.9}, {h:9, metar:34.2, om:33.5, np:32.1},
+  {h:12,metar:37.9, om:37.2, np:35.8}, {h:14,metar:39.0, om:38.3, np:36.9},
+  {h:16,metar:38.4, om:37.8, np:36.4}, {h:18,metar:35.6, om:35.1, np:33.9},
+  {h:21,metar:32.1, om:31.7, np:30.6}, {h:23,metar:30.8, om:30.4, np:29.3}
+];
 
 function render() {
   const site = document.getElementById('selSite').value;
@@ -269,9 +306,11 @@ function render() {
     `<tr><td><b>${w.site}</b></td><td>${w.prov}</td><td>${w.s}</td><td>${w.e}</td><td class="num">${w.d}</td><td class="num">${w.tmax.toFixed(1)}</td><td><span class="pill p-info">${w.src}</span></td><td>${w.tier}</td><td>${w.st}</td></tr>`
   ).join('') || '<tr><td colspan="9" style="text-align:center;color:#666">Không có đợt nắng nóng gay gắt</td></tr>';
 
-  document.getElementById('tblAnnual').innerHTML = ANNUAL.filter(a=>yr==='ALL'||String(a.y)===yr).map(a =>
-    `<tr><td><b>${a.y}</b></td><td class="num">${a.m51}</td><td class="num">${a.m100}</td><td class="num">${a.t35}</td><td class="num">${a.t37}</td><td class="num">${fmtVnd(a.pay)}</td></tr>`
-  ).join('');
+  document.getElementById('tblAnnual').innerHTML = ANNUAL.filter(a=>yr==='ALL'||String(a.y)===yr).map(a => {
+    const lr = (a.pay * 100 / a.prem).toFixed(1);
+    const lCls = a.pay > 0 ? 'p-bad' : 'p-ok';
+    return `<tr><td><b>${a.y}</b></td><td class="num">${a.m51}</td><td class="num">${a.m100}</td><td class="num">${a.t37}</td><td class="num">${a.prem}</td><td class="num"><b>${a.pay}</b></td><td class="num"><span class="pill ${lCls}">${lr}%</span></td></tr>`;
+  }).join('');
 
   // Stacked Bar Chart: Payout by Year
   const yrs = [2024, 2025, 2026];
@@ -313,18 +352,72 @@ function render() {
     <text x="15" y="130" transform="rotate(-90 15 130)" text-anchor="middle" font-size="11" fill="#475569">NASA POWER (mm)</text>
   </svg>`;
 
-  // Anomaly Chart 2026
-  let abars = '';
-  ANOM2026.forEach((v, i) => {
-    const x = 35 + i*38, h = Math.abs(v)*0.55;
-    const y = v>=0 ? 110-h : 110;
-    abars += `<rect x="${x}" y="${y}" width="24" height="${h}" fill="${v>=0?'#0d6870':'#d97706'}" rx="2"/>`;
-    abars += `<text x="${x+12}" y="192" text-anchor="middle" font-size="10" fill="#475569">T${i+1}</text>`;
+  // Daily Tmax Heatmap (June 2025)
+  let hcells = '';
+  JUN2025_TMAX.forEach((t, idx) => {
+    const c = idx % 10, r = Math.floor(idx / 10);
+    const x = 14 + c*50, y = 26 + r*46;
+    const bg = t>=39 ? '#b71c1c' : (t>=37 ? '#e53935' : (t>=35 ? '#ffb74d' : '#e2e8f0'));
+    const fg = t>=37 ? '#fff' : '#18222f';
+    hcells += `<rect x="${x}" y="${y}" width="44" height="38" rx="4" fill="${bg}"/>`;
+    hcells += `<text x="${x+22}" y="${y+14}" text-anchor="middle" font-size="9.5" fill="${fg}" opacity="0.85">${String(idx+1).padStart(2,'0')}/06</text>`;
+    hcells += `<text x="${x+22}" y="${y+29}" text-anchor="middle" font-size="11" font-weight="700" fill="${fg}">${t.toFixed(1)}</text>`;
   });
-  document.getElementById('chartAnom').innerHTML = `<svg viewBox="0 0 430 205">
-    <line x1="25" y1="110" x2="415" y2="110" stroke="#64748b"/>
-    ${abars}
-    <text x="30" y="20" font-size="11" fill="#0d6870">+ Mưa nhiều hơn TB 5 năm (T8: +148 mm)</text>
+  document.getElementById('chartTmaxHeat').innerHTML = `<svg viewBox="0 0 525 180">
+    <text x="14" y="16" font-size="11" font-weight="600" fill="#475569">Tmax ngày tháng 06/2025 (Đỏ: ≥ 37 °C; Đỏ sẫm: ≥ 39 °C — chuỗi 15–19/06 kích hoạt Bậc 2)</text>
+    ${hcells}
+  </svg>`;
+
+  // 2-Panel Climate Anomaly Chart (Tmax & Rain)
+  let tbars = '', rbars = '';
+  ANOM_TMAX2026.forEach((v, i) => {
+    const x = 42 + i*37, h = Math.abs(v)*18, y = v>=0 ? 55-h : 55;
+    tbars += `<rect x="${x}" y="${y}" width="22" height="${Math.max(2,h)}" fill="${v>=0?'#c62828':'#0284c7'}" rx="2"/>`;
+  });
+  ANOM_RAIN2026.forEach((v, i) => {
+    const x = 42 + i*37, h = Math.abs(v)*0.28, y = v>=0 ? 165-h : 165;
+    rbars += `<rect x="${x}" y="${y}" width="22" height="${Math.max(2,h)}" fill="${v>=0?'#0d6870':'#d97706'}" rx="2"/>`;
+    rbars += `<text x="${x+11}" y="218" text-anchor="middle" font-size="9.5" fill="#475569">T${i+1}</text>`;
+  });
+  document.getElementById('chartAnom').innerHTML = `<svg viewBox="0 0 495 228">
+    <text x="12" y="16" font-size="10.5" font-weight="600" fill="#c62828">Panel 1: ΔTmax (°C) — T6 đạt +1,9 °C</text>
+    <line x1="32" y1="55" x2="480" y2="55" stroke="#94a3b8"/>${tbars}
+    <text x="12" y="112" font-size="10.5" font-weight="600" fill="#0d6870">Panel 2: ΔLượng mưa OM (mm) — T8 mưa cực đoan +148 mm</text>
+    <line x1="32" y1="165" x2="480" y2="165" stroke="#64748b"/>${rbars}
+  </svg>`;
+
+  // Completeness Monthly Heatmap
+  let hm = '';
+  for(let m=0;m<12;m++) hm += `<text x="${84+m*34}" y="22" text-anchor="middle" font-size="10" fill="#475569">T${m+1}</text>`;
+  COMPLETENESS.forEach((row, r) => {
+    const y = 32 + r*40;
+    hm += `<text x="10" y="${y+22}" font-size="11" font-weight="700" fill="#18222f">${row.src}</text>`;
+    row.vals.forEach((v, m) => {
+      const x = 68 + m*34;
+      const fill = v>=99.5 ? '#1b5e20' : (v>=98.5 ? '#43a047' : (v>=97.5 ? '#81c784' : '#ffb74d'));
+      const col = v>=98.5 ? '#fff' : '#18222f';
+      hm += `<rect x="${x}" y="${y}" width="31" height="32" rx="3" fill="${fill}"/>`;
+      hm += `<text x="${x+15.5}" y="${y+20}" text-anchor="middle" font-size="9" font-weight="600" fill="${col}">${v.toFixed(0)}%</text>`;
+    });
+  });
+  document.getElementById('chartCompleteness').innerHTML = `<svg viewBox="0 0 490 162">${hm}</svg>`;
+
+  // 3-Source Hourly Line Comparison (19/06/2025)
+  const ptsFor = k => HOURLY_CMP.map(p => `${45+(p.h/23)*425},${155-((p[k]-26)/15)*120}`).join(' ');
+  const gridY = [28,32,36,40].map(t => {
+    const yy = 155-((t-26)/15)*120;
+    return `<line x1="45" y1="${yy}" x2="470" y2="${yy}" stroke="#e2e8f0"/><text x="38" y="${yy+4}" text-anchor="end" font-size="10" fill="#64748b">${t}°</text>`;
+  }).join('');
+  document.getElementById('chartHourlyCmp').innerHTML = `<svg viewBox="0 0 495 182">
+    ${gridY}
+    <line x1="45" y1="155" x2="470" y2="155" stroke="#64748b"/>
+    <polyline fill="none" stroke="#2e7d32" stroke-width="2.5" points="${ptsFor('metar')}"/>
+    <polyline fill="none" stroke="#0284c7" stroke-width="2.2" points="${ptsFor('om')}"/>
+    <polyline fill="none" stroke="#d97706" stroke-width="2.2" stroke-dasharray="5 3" points="${ptsFor('np')}"/>
+    <text x="45" y="172" font-size="10" fill="#475569">00h</text><text x="250" y="172" font-size="10" fill="#475569">12h (đỉnh 14h: 39,0 °C)</text><text x="455" y="172" font-size="10" fill="#475569">23h</text>
+    <rect x="65" y="10" width="10" height="10" fill="#2e7d32"/><text x="79" y="19" font-size="10.5">METAR VVCI</text>
+    <rect x="165" y="10" width="10" height="10" fill="#0284c7"/><text x="179" y="19" font-size="10.5">Open-Meteo</text>
+    <rect x="270" y="10" width="10" height="10" fill="#d97706"/><text x="284" y="19" font-size="10.5">NASA POWER (-1,8°C)</text>
   </svg>`;
 }
 document.getElementById('selSite').addEventListener('change', render);

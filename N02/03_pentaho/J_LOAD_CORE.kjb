@@ -1,14 +1,14 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <job>
   <name>J_LOAD_CORE</name>
-  <description>ETL2: Nap Core theo thu tu bat buoc: Dim truoc -&gt; FactHourly -&gt; FactDaily &amp; FactPayoutEvent -&gt; Cap nhat Watermark &amp; di chuyen processed</description>
+  <description>ETL2: Nap Core theo thu tu bat buoc: Dim truoc -&gt; FactHourly -&gt; FactDaily &amp; FactPayoutEvent -&gt; Watermark -&gt; Move processed</description>
   <extended_description>IS237 Data Warehouse - Nhom N02 (PJICO Thoi tiet)</extended_description>
-  <job_version>1.0</job_version>
+  <job_version>2.0</job_version>
   <directory>/</directory>
   <created_user>N02</created_user>
-  <created_date>2026/11/07 08:00:00.000</created_date>
+  <created_date>2026/12/16 08:00:00.000</created_date>
   <modified_user>N02</modified_user>
-  <modified_date>2026/11/07 08:00:00.000</modified_date>
+  <modified_date>2026/12/16 08:00:00.000</modified_date>
   <parameters/>
   <connection>
     <name>PJICO_DWH</name>
@@ -42,14 +42,15 @@
       <description>Bat dau</description>
       <type>SPECIAL</type>
       <attributes/>
-      <start>Y</start><dummy>N</dummy>
+      <start>Y</start><dummy>N</dummy><repeat>N</repeat>
       <parallel>N</parallel>
       <draw>Y</draw>
       <nr>0</nr>
       <xloc>60</xloc>
       <yloc>160</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>T_LOAD_DIM_LOCATION</name>
       <description>Lam sach, lam giau ma tinh v1/v2, tinh Haversine, SCD 1/2/3</description>
       <type>TRANS</type>
@@ -61,7 +62,8 @@
       <xloc>200</xloc>
       <yloc>160</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>T_LOAD_DIM_CONTRACT</name>
       <description>Doc hopdong_N02.xlsx, SCD1 ten KH, SCD2 STBH</description>
       <type>TRANS</type>
@@ -73,7 +75,8 @@
       <xloc>360</xloc>
       <yloc>160</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>T_LOAD_FACT_OM</name>
       <description>Nap OM JSON (transactional, 5 lop chong trung)</description>
       <type>TRANS</type>
@@ -85,7 +88,8 @@
       <xloc>520</xloc>
       <yloc>80</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>T_LOAD_FACT_AWC</name>
       <description>Nap AWC XML (uu tien 00/30, COR, Magnus RH, FactMetarReport)</description>
       <type>TRANS</type>
@@ -97,7 +101,8 @@
       <xloc>520</xloc>
       <yloc>160</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>T_LOAD_FACT_IEM</name>
       <description>Nap IEM CSV (Lich su, khong ghi de Dinh ky)</description>
       <type>TRANS</type>
@@ -109,7 +114,8 @@
       <xloc>520</xloc>
       <yloc>240</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>T_LOAD_FACT_NP</name>
       <description>Nap NP CSV (header dong, -999 -&gt; NULL, du lieu ve muon)</description>
       <type>TRANS</type>
@@ -118,10 +124,11 @@
       <parallel>N</parallel>
       <draw>Y</draw>
       <nr>0</nr>
-      <xloc>680</xloc>
+      <xloc>690</xloc>
       <yloc>160</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
       <name>T_RECALC_DAILY_PAYOUT</name>
       <description>Tinh lai FactWeatherDaily, FactPayoutEvent, FactContractCoverage, Watermark</description>
       <type>TRANS</type>
@@ -130,10 +137,24 @@
       <parallel>N</parallel>
       <draw>Y</draw>
       <nr>0</nr>
-      <xloc>850</xloc>
+      <xloc>860</xloc>
       <yloc>160</yloc>
       <attributes_kjc/>
-    </entry>    <entry>
+    </entry>
+    <entry>
+      <name>Archive Inbox to Processed</name>
+      <description>Chi chuyen inbox -&gt; processed\yyyyMMdd khi toan bo Core thanh cong</description>
+      <type>SHELL</type>
+      <attributes/>
+      <script>powershell -NoProfile -Command "$d=(Get-Date).ToUniversalTime().ToString('yyyyMMdd'); foreach($s in @('om','awc','iem','np','hopdong','danhmuc')){ New-Item -ItemType Directory -Force -Path '${STAGING_ROOT}/'+$s+'/processed/'+$d | Out-Null; Get-ChildItem '${STAGING_ROOT}/'+$s+'/inbox/*' -File -ErrorAction SilentlyContinue | Move-Item -Destination '${STAGING_ROOT}/'+$s+'/processed/'+$d -Force }"</script>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>1030</xloc>
+      <yloc>160</yloc>
+      <attributes_kjc/>
+    </entry>
+    <entry>
       <name>Success</name>
       <description>Hoan thanh</description>
       <type>SUCCESS</type>
@@ -142,10 +163,11 @@
       <parallel>N</parallel>
       <draw>Y</draw>
       <nr>0</nr>
-      <xloc>1010</xloc>
+      <xloc>1180</xloc>
       <yloc>160</yloc>
       <attributes_kjc/>
-    </entry>  </entries>
+    </entry>
+  </entries>
   <hops>
     <hop>
       <from>START</from>
@@ -155,7 +177,8 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>Y</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>T_LOAD_DIM_LOCATION</from>
       <to>T_LOAD_DIM_CONTRACT</to>
       <from_nr>0</from_nr>
@@ -163,7 +186,8 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>T_LOAD_DIM_CONTRACT</from>
       <to>T_LOAD_FACT_OM</to>
       <from_nr>0</from_nr>
@@ -171,7 +195,8 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>T_LOAD_FACT_OM</from>
       <to>T_LOAD_FACT_AWC</to>
       <from_nr>0</from_nr>
@@ -179,7 +204,8 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>T_LOAD_FACT_AWC</from>
       <to>T_LOAD_FACT_IEM</to>
       <from_nr>0</from_nr>
@@ -187,7 +213,8 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>T_LOAD_FACT_IEM</from>
       <to>T_LOAD_FACT_NP</to>
       <from_nr>0</from_nr>
@@ -195,7 +222,8 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>T_LOAD_FACT_NP</from>
       <to>T_RECALC_DAILY_PAYOUT</to>
       <from_nr>0</from_nr>
@@ -203,14 +231,25 @@
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
-    </hop>    <hop>
+    </hop>
+    <hop>
       <from>T_RECALC_DAILY_PAYOUT</from>
+      <to>Archive Inbox to Processed</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>
+    <hop>
+      <from>Archive Inbox to Processed</from>
       <to>Success</to>
       <from_nr>0</from_nr>
       <to_nr>0</to_nr>
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
       <unconditional>N</unconditional>
-    </hop>  </hops>
+    </hop>
+  </hops>
   <notepads/>
 </job>

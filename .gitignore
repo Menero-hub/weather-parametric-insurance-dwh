@@ -4,5 +4,7 @@ kettle.properties
 _video_work/
 node_modules/
 *.tmp
+*.wbk
+~$*
 .DS_Store
 Thumbs.db
