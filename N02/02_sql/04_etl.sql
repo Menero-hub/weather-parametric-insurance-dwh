@@ -1,7 +1,8 @@
 /* ============================================================================
    IS237 - KHO DU LIEU (DATA WAREHOUSE) - NHOM N02 (PJICO THOI TIET)
    File: 04_etl.sql
-   Muc dich: Tao 4 bang dieu khien ETL (schema etl) va cac Stored Procedure
+   Muc dich: Tao 4 bang dieu khien ETL (schema etl), 7 bang vung dem (schema stg)
+             va cac Stored Procedure
              ho tro nap idempotent (5 lop chong nap trung), tinh Haversine,
              tinh lai FactWeatherDaily, FactPayoutEvent va FactContractCoverage.
    ============================================================================ */
@@ -100,7 +101,151 @@ WHEN NOT MATCHED THEN
 GO
 
 /* ============================================================================
-   2. HAM TINH KHOANG CACH HAVERSINE (KM) & DO AM MAGNUS (%)
+   2. VUNG DEM STAGING (Schema stg)
+   Luong: tep trong C:\staging -> stg.* (nguyen gia tri nguon) -> lam sach -> core.*
+   - Khong co khoa ngoai va cot du lieu deu cho phep NULL, de dong xau van vao
+     duoc vung dem; viec kiem tra va lam sach nam o buoc stg -> core.
+   - Xoa trang dau moi lan nap (etl.usp_ClearStaging). Tep goc van con trong C:\staging.
+   ============================================================================ */
+-- OM: 1 dong = 1 gio x 1 diem (tep om_*.json)
+IF OBJECT_ID(N'stg.OpenMeteoHourly', N'U') IS NULL
+BEGIN
+    CREATE TABLE stg.OpenMeteoHourly (
+        StgId         BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_stg_OpenMeteoHourly PRIMARY KEY,
+        ObsTimeStr    NVARCHAR(20)         NULL,
+        Temperature_C FLOAT                NULL,
+        Humidity_Pct  FLOAT                NULL,
+        Precip_mm     FLOAT                NULL,
+        WindSpeed_kmh FLOAT                NULL,
+        SourceFile    NVARCHAR(500)        NULL,
+        LoadedAt      DATETIME2(0)         NOT NULL CONSTRAINT DF_stg_OpenMeteoHourly_At DEFAULT (SYSUTCDATETIME())
+    );
+END
+GO
+
+-- AWC: 1 dong = 1 ban tin METAR (tep awc_*.xml)
+IF OBJECT_ID(N'stg.AwcMetar', N'U') IS NULL
+BEGIN
+    CREATE TABLE stg.AwcMetar (
+        StgId         BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_stg_AwcMetar PRIMARY KEY,
+        RawText       NVARCHAR(500)        NULL,
+        StationIcao   NVARCHAR(10)         NULL,
+        ObsTimeStr    NVARCHAR(30)         NULL,
+        Temperature_C FLOAT                NULL,
+        Dewpoint_C    FLOAT                NULL,
+        WindSpeed_kt  FLOAT                NULL,
+        SourceFile    NVARCHAR(500)        NULL,
+        LoadedAt      DATETIME2(0)         NOT NULL CONSTRAINT DF_stg_AwcMetar_At DEFAULT (SYSUTCDATETIME())
+    );
+END
+GO
+
+-- IEM: 1 dong = 1 ban tin METAR lich su (tep iem_*.csv), con nguyen 'M' va 'T'
+IF OBJECT_ID(N'stg.IemMetar', N'U') IS NULL
+BEGIN
+    CREATE TABLE stg.IemMetar (
+        StgId      BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_stg_IemMetar PRIMARY KEY,
+        station    NVARCHAR(10)         NULL,
+        valid      NVARCHAR(20)         NULL,
+        tmpf       NVARCHAR(20)         NULL,
+        dwpf       NVARCHAR(20)         NULL,
+        relh       NVARCHAR(20)         NULL,
+        sknt       NVARCHAR(20)         NULL,
+        p01m       NVARCHAR(20)         NULL,
+        metar      NVARCHAR(500)        NULL,
+        SourceFile NVARCHAR(500)        NULL,
+        LoadedAt   DATETIME2(0)         NOT NULL CONSTRAINT DF_stg_IemMetar_At DEFAULT (SYSUTCDATETIME())
+    );
+END
+GO
+
+-- NP: 1 dong = 1 gio x 1 diem (tep np_*.csv, da bo khoi HEADER), con nguyen -999
+IF OBJECT_ID(N'stg.NasaPowerHourly', N'U') IS NULL
+BEGIN
+    CREATE TABLE stg.NasaPowerHourly (
+        StgId      BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_stg_NasaPowerHourly PRIMARY KEY,
+        cYEAR      NVARCHAR(20)         NULL,
+        cMO        NVARCHAR(20)         NULL,
+        cDY        NVARCHAR(20)         NULL,
+        cHR        NVARCHAR(20)         NULL,
+        cT2M       NVARCHAR(20)         NULL,
+        cRH2M      NVARCHAR(20)         NULL,
+        cPRECTOT   NVARCHAR(20)         NULL,
+        cWS10M     NVARCHAR(20)         NULL,
+        SourceFile NVARCHAR(500)        NULL,
+        LoadedAt   DATETIME2(0)         NOT NULL CONSTRAINT DF_stg_NasaPowerHourly_At DEFAULT (SYSUTCDATETIME())
+    );
+END
+GO
+
+-- HD: 1 dong = 1 dong hop dong (sheet HopDong trong tep .xlsx)
+IF OBJECT_ID(N'stg.Contract', N'U') IS NULL
+BEGIN
+    CREATE TABLE stg.Contract (
+        StgId         BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_stg_Contract PRIMARY KEY,
+        SoHopDong     NVARCHAR(30)         NULL,
+        KhachHang     NVARCHAR(150)        NULL,
+        MaDiem        NVARCHAR(20)         NULL,
+        SanPham       NVARCHAR(10)         NULL,
+        SoTienBaoHiem DECIMAL(18,0)        NULL,
+        NgayHieuLuc   DATE                 NULL,
+        NgayHetHan    DATE                 NULL,
+        NgayCapNhat   DATE                 NULL,
+        SourceFile    NVARCHAR(500)        NULL,
+        LoadedAt      DATETIME2(0)         NOT NULL CONSTRAINT DF_stg_Contract_At DEFAULT (SYSUTCDATETIME())
+    );
+END
+GO
+
+-- DM: 1 dong = 1 tinh x 1 phien ban danh muc (tep dm_v1_*.json, dm_v2_*.json)
+IF OBJECT_ID(N'stg.Province', N'U') IS NULL
+BEGIN
+    CREATE TABLE stg.Province (
+        StgId          BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_stg_Province PRIMARY KEY,
+        CatalogVersion NVARCHAR(10)         NULL,
+        ProvinceCode   INT                  NULL,
+        ProvinceName   NVARCHAR(100)        NULL,
+        DivisionType   NVARCHAR(50)         NULL,
+        Codename       NVARCHAR(100)        NULL,
+        SourceFile     NVARCHAR(500)        NULL,
+        LoadedAt       DATETIME2(0)         NOT NULL CONSTRAINT DF_stg_Province_At DEFAULT (SYSUTCDATETIME())
+    );
+END
+GO
+
+-- DM: 1 dong = 1 tinh cu doi chieu sang tinh moi (tep dm_ward_verification_*.json)
+IF OBJECT_ID(N'stg.WardVerification', N'U') IS NULL
+BEGIN
+    CREATE TABLE stg.WardVerification (
+        StgId           BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_stg_WardVerification PRIMARY KEY,
+        OldProvinceCode INT                  NULL,
+        NewProvinceCode INT                  NULL,
+        IsConsistent    BIT                  NULL,
+        SourceFile      NVARCHAR(500)        NULL,
+        LoadedAt        DATETIME2(0)         NOT NULL CONSTRAINT DF_stg_WardVerification_At DEFAULT (SYSUTCDATETIME())
+    );
+END
+GO
+
+IF OBJECT_ID(N'etl.usp_ClearStaging', N'P') IS NOT NULL
+    DROP PROCEDURE etl.usp_ClearStaging;
+GO
+CREATE PROCEDURE etl.usp_ClearStaging
+AS
+BEGIN
+    SET NOCOUNT ON;
+    TRUNCATE TABLE stg.OpenMeteoHourly;
+    TRUNCATE TABLE stg.AwcMetar;
+    TRUNCATE TABLE stg.IemMetar;
+    TRUNCATE TABLE stg.NasaPowerHourly;
+    TRUNCATE TABLE stg.Contract;
+    TRUNCATE TABLE stg.Province;
+    TRUNCATE TABLE stg.WardVerification;
+END;
+GO
+
+/* ============================================================================
+   3. HAM TINH KHOANG CACH HAVERSINE (KM) & DO AM MAGNUS (%)
    ============================================================================ */
 IF OBJECT_ID(N'etl.fn_HaversineKm', N'FN') IS NOT NULL
     DROP FUNCTION etl.fn_HaversineKm;
@@ -141,7 +286,7 @@ END;
 GO
 
 /* ============================================================================
-   3. THU TUC NAP DimLocation (SCD Type 1, 2, 3) - IDEMPOTENT (TC11)
+   4. THU TUC NAP DimLocation (SCD Type 1, 2, 3) - IDEMPOTENT (TC11)
    ============================================================================ */
 IF OBJECT_ID(N'etl.usp_UpsertDimLocation', N'P') IS NOT NULL
     DROP PROCEDURE etl.usp_UpsertDimLocation;
@@ -232,7 +377,7 @@ END;
 GO
 
 /* ============================================================================
-   4. THU TUC NAP DimContract (SCD Type 1 CustomerName, SCD Type 2 SumInsured)
+   5. THU TUC NAP DimContract (SCD Type 1 CustomerName, SCD Type 2 SumInsured)
    ============================================================================ */
 IF OBJECT_ID(N'etl.usp_UpsertDimContract', N'P') IS NOT NULL
     DROP PROCEDURE etl.usp_UpsertDimContract;
@@ -297,7 +442,7 @@ END;
 GO
 
 /* ============================================================================
-   5. THU TUC UPSERT FactWeatherHourly (LOP 3 - DU 5 QUY TAC GHI DE MUC 9)
+   6. THU TUC UPSERT FactWeatherHourly (LOP 3 - DU 5 QUY TAC GHI DE MUC 9)
    ============================================================================ */
 IF OBJECT_ID(N'etl.usp_UpsertWeatherHourly', N'P') IS NOT NULL
     DROP PROCEDURE etl.usp_UpsertWeatherHourly;
@@ -409,7 +554,7 @@ END;
 GO
 
 /* ============================================================================
-   6. THU TUC TINH LAI FactWeatherDaily TU FactWeatherHourly
+   7. THU TUC TINH LAI FactWeatherDaily TU FactWeatherHourly
    Quy tac: Ngay co < 20 gio quan trac khong tinh Tmax, Tmin, Tavg, Precip_mm
    ============================================================================ */
 IF OBJECT_ID(N'etl.usp_RecalcWeatherDaily', N'P') IS NOT NULL
@@ -466,7 +611,7 @@ END;
 GO
 
 /* ============================================================================
-   7. THU TUC TINH LAI FactPayoutEvent (Accumulating Snapshot)
+   8. THU TUC TINH LAI FactPayoutEvent (Accumulating Snapshot)
    Ap dung:
    - MUA: MIN(OM, NP) > 100 mm; 1 nguon > 100 -> 'Cần thẩm định' (0%)
    - NANG: >= 3 ngay lien tiep Tmax >= 37 C (METAR neu IsStationRepresentative=1, nguoc lai OM)
@@ -689,7 +834,7 @@ END;
 GO
 
 /* ============================================================================
-   8. [NANG CAO - MA TRAN #22] THU TUC NAP FactContractCoverage (Factless Fact)
+   9. [NANG CAO - MA TRAN #22] THU TUC NAP FactContractCoverage (Factless Fact)
    ============================================================================ */
 IF OBJECT_ID(N'etl.usp_RecalcContractCoverage', N'P') IS NOT NULL
     DROP PROCEDURE etl.usp_RecalcContractCoverage;
@@ -719,7 +864,7 @@ END;
 GO
 
 /* ============================================================================
-   9. THU TUC CAP NHAT MOC NUOC (etl.Watermark) - CHI TINH GIO CO DU LIEU THAT
+   10. THU TUC CAP NHAT MOC NUOC (etl.Watermark) - CHI TINH GIO CO DU LIEU THAT
    Muc dich: Dam bao khong bo sot gio -999 cua NASA POWER va chi tien moc nuoc
              khi lo ETL thanh cong (Lop 4 & Lop 5 chong nap trung).
    ============================================================================ */
@@ -758,5 +903,5 @@ BEGIN
 END;
 GO
 
-PRINT N'[04_etl.sql] Da tao 4 bang dieu khien ETL va cac thu tuc nap idempotent thanh cong.';
+PRINT N'[04_etl.sql] Da tao 4 bang dieu khien ETL, 7 bang staging va cac thu tuc nap idempotent thanh cong.';
 GO
