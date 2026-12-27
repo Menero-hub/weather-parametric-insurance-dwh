@@ -30,6 +30,7 @@ Kho lưu trữ mã nguồn hoàn chỉnh cho đồ án học phần **IS237 – 
 
 ### 1.2. Kiến trúc 3 tầng & Cơ chế Idempotency 5 lớp
 1. **Tầng 1 — Persistent Staging (`C:\staging\`):** Lưu tệp nguyên bản tại `inbox/`, nạp xong chuyển vào `processed\yyyyMMdd\`, tệp trùng mã băm SHA-1 chuyển sang `duplicate\`, tệp hỏng cô lập vào `error\`.
+   - **Vùng đệm trong CSDL (schema `stg`):** 7 bảng giữ dữ liệu thô đọc từ tệp, tách riêng khỏi `etl` và `core`. *Hiện trạng: bảng đã tạo, các luồng Pentaho vẫn đọc thẳng từ tệp và chưa nối qua `stg`.*
 2. **Tầng 2 — Core DWH (`PJICO_DWH`, schema `core` & `etl`):**
    - **7 Dimension:** `DimDate` (2020–2030 + `19000101` + lễ/Tết VN + 6 Role-Playing Views), `DimHour`, `DimLocation` (phẳng + Haversine + **SCD Type 1/2/3** sáp nhập 63 → 34 tỉnh), `DimSource` (gộp AWC & IEM vào `METAR`), `DimDataFlag` (Junk Dim 8 dòng), `DimContract` (SCD Type 1/2 SĐBS STBH), `DimPayoutTier` (6 bậc).
    - **5 Fact (3 bắt buộc + 2 nâng cao):** `FactWeatherHourly` (có `NCCI_FactWeatherHourly`), `FactWeatherDaily` (`>= 20` giờ mới tính), `FactPayoutEvent` (Accumulating Snapshot), `FactMetarReport` (Transactional Fact `#18`), `FactContractCoverage` (Factless Fact `#22`).
@@ -50,10 +51,10 @@ weather-parametric-insurance-dwh-main/
    ├─ 01_baocao.pdf                           # Báo cáo học thuật chuẩn CS102 (69 trang, đầy đủ Ma trận 50 dòng & TC01-TC11)
    ├─ 01_baocao.docx                          # Tệp Word nguồn báo cáo
    ├─ 02_sql/                                 # 7 kịch bản T-SQL chạy từ 01 -> 07
-   │  ├─ 01_create_db.sql                     # Tạo CSDL PJICO_DWH & 3 schema (core, etl, mart)
+   │  ├─ 01_create_db.sql                     # Tạo CSDL PJICO_DWH & 4 schema (stg, core, etl, mart)
    │  ├─ 02_dim.sql                           # 7 bảng Dim + 6 Role-Playing Views
    │  ├─ 03_fact.sql                          # 5 bảng Fact (3 bắt buộc + 2 nâng cao #18, #22)
-   │  ├─ 04_etl.sql                           # 4 bảng etl.*, hàm Haversine/Magnus & 6 Stored Procedures idempotent
+   │  ├─ 04_etl.sql                           # 4 bảng etl.*, 7 bảng stg.*, hàm Haversine/Magnus & các Stored Procedures idempotent
    │  ├─ 05_mart_views.sql                    # 8 Data Mart Views (Gaps-and-Islands, Drill-across, YTD...)
    │  ├─ 06_index.sql                         # Unique grain index, Filtered index & Nonclustered Columnstore Index
    │  └─ 07_kiemthu.sql                       # Bộ kiểm thử TC01-TC11, 4 câu kiểm tra Mục 9 & truy vấn Ma trận

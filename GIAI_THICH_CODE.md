@@ -23,9 +23,10 @@ Tài liệu này giải thích tường tận kiến trúc, từng tệp mã ngu
 
 > **Lưu ý về cài đặt phiên (`SET ANSI_NULLS ON; SET QUOTED_IDENTIFIER ON;`):** Cả 6 tệp `02_dim.sql` → `07_kiemthu.sql` đều bật sẵn `ANSI_NULLS ON` và `QUOTED_IDENTIFIER ON` ngay sau `USE PJICO_DWH;` để các **Filtered Unique Index (`WHERE IsCurrent = 1`)** và **Nonclustered Columnstore Index (`NCCI_FactWeatherHourly`)** luôn tạo và cập nhật hợp lệ trên mọi kết nối SSMS hoặc `sqlcmd`.
 
-### 2.1. `01_create_db.sql` — Tạo CSDL & phân tầng 3 Schema
+### 2.1. `01_create_db.sql` — Tạo CSDL & phân tầng 4 Schema
 - Khởi tạo CSDL `PJICO_DWH` với Collation **`Vietnamese_CI_AS`** để so sánh, tìm kiếm và sắp xếp tên tỉnh/khách hàng tiếng Việt có dấu chính xác.
-- Tạo 3 schema đúng chuẩn 3 tầng:
+- Tạo 4 schema, mỗi schema một nhiệm vụ:
+  - `stg`: Vùng đệm (staging) chứa 7 bảng dữ liệu thô đọc từ tệp nguồn, chưa làm sạch.
   - `core`: Single Point of Truth chứa 7 Dimension, 6 Role-Playing Views và 5 Fact.
   - `etl`: Tầng điều khiển vận hành ETL chứa 4 bảng nhật ký (`BatchLog`, `FileLog`, `Watermark`, `RejectLog`), 2 hàm tính toán và 6 Stored Procedure nạp idempotent.
   - `mart`: Tầng truy cập (Access Layer) chỉ gồm 8 View nghiệp vụ phục vụ Power BI / Excel / Dashboard.
@@ -73,6 +74,23 @@ Tài liệu này giải thích tường tận kiến trúc, từng tệp mã ngu
 - `etl.FileLog`: Lưu thông tin tệp kèm ràng buộc **`UNIQUE (SourceCode, FileHash)`** — thực thi **Lớp 1 chống nạp trùng**.
 - `etl.Watermark`: Lưu `LastDataUtc` (giờ mới nhất **có giá trị khác NULL**) và `LookbackHours` (`OM = 72`, `AWC = 24`, `NP = 168`) — thực thi **Lớp 4 chống trùng & đón dữ liệu về muộn**.
 - `etl.RejectLog`: Cô lập các bản ghi hợp đồng/thời tiết vi phạm quy tắc nghiệp vụ.
+
+#### Bảy bảng vùng đệm (`schema stg`)
+
+| Bảng | Nguồn | Mỗi dòng là |
+| :--- | :--- | :--- |
+| `stg.OpenMeteoHourly` | OM (`om_*.json`) | 1 giờ × 1 điểm, gió còn là km/h |
+| `stg.AwcMetar` | AWC (`awc_*.xml`) | 1 bản tin METAR, gió còn là knot |
+| `stg.IemMetar` | IEM (`iem_*.csv`) | 1 bản tin METAR lịch sử, còn nguyên `M` và `T` |
+| `stg.NasaPowerHourly` | NP (`np_*.csv`) | 1 giờ × 1 điểm, còn nguyên `-999` |
+| `stg.Contract` | Hợp đồng (`.xlsx`) | 1 dòng trong sheet `HopDong` |
+| `stg.Province` | Danh mục (`dm_v1_*`, `dm_v2_*`) | 1 tỉnh × 1 phiên bản danh mục |
+| `stg.WardVerification` | Danh mục (`dm_ward_verification_*`) | 1 tỉnh cũ đối chiếu sang tỉnh mới |
+
+- **Vì sao tách khỏi `etl`:** `etl` giữ nhật ký và thủ tục điều khiển, cần lưu lâu dài. `stg` giữ dữ liệu thô tạm thời, xóa trắng được trước mỗi lần nạp bằng `etl.usp_ClearStaging`.
+- **Vì sao không có khóa ngoại và cho phép `NULL`:** để dòng xấu vẫn vào được vùng đệm. Việc kiểm tra và làm sạch nằm ở bước `stg → core`.
+- `SourceFile` và `LoadedAt` cho biết dòng đến từ tệp nào, nạp lúc nào.
+- **Hiện trạng:** bảng đã tạo, các luồng Pentaho vẫn đọc thẳng từ tệp và chưa nối qua `stg`.
 
 #### Hai hàm vô hướng nghiệp vụ (`Scalar Functions`)
 1. `etl.fn_HaversineKm(@Lat1, @Lon1, @Lat2, @Lon2)`: Tính khoảng cách cung tròn lớn theo bán kính Trái Đất $R = 6371\text{ km}$ từ 4 điểm N02 tới sân bay `VVCI (20.8230, 106.7270)`:

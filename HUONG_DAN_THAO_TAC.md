@@ -13,7 +13,7 @@ Tài liệu này hướng dẫn từng bước cụ thể để khởi chạy, k
 | Thư mục bài nộp | `.\N02\` (tại thư mục gốc repository) |
 | Thư mục Persistent Staging | `C:\staging\` (`_config\`, `inbox\`, `processed\`, `duplicate\`, `error\`) |
 | SQL Server | Instance cục bộ `localhost` hoặc `.\SQLEXPRESS` (2016 SP1 trở lên) |
-| Cơ sở dữ liệu | `PJICO_DWH` (3 schema: `core`, `etl`, `mart`; collation `Vietnamese_CI_AS`) |
+| Cơ sở dữ liệu | `PJICO_DWH` (4 schema: `stg`, `core`, `etl`, `mart`; collation `Vietnamese_CI_AS`) |
 | Công cụ dòng lệnh SQL | `sqlcmd.exe` (luôn dùng kèm `-b -I -f 65001`) hoặc SSMS |
 | Pentaho PDI 9.x CE | `C:\data-integration\` (`Spoon.bat`, `Kitchen.bat`, `Pan.bat`) + `mssql-jdbc-*.jar` trong `lib\` |
 | Biến môi trường Pentaho | `%USERPROFILE%\.kettle\kettle.properties` (chép từ `N02\03_pentaho\kettle.properties.sample`) |
@@ -61,7 +61,7 @@ foreach ($f in @("01_create_db.sql","02_dim.sql","03_fact.sql","04_etl.sql","05_
 }
 ```
 
-- **Kết quả mong đợi:** Cả 7 file thoát mã `0`; tạo đủ 7 Dim + 6 Role-Playing Views, 5 Fact (3 bắt buộc + 2 nâng cao `#18`, `#22`), 4 bảng `etl.*`, 8 View `mart.*`, bộ Index + `NCCI_FactWeatherHourly` và vượt qua toàn bộ `TC01–TC11`.
+- **Kết quả mong đợi:** Cả 7 file thoát mã `0`; tạo đủ 7 Dim + 6 Role-Playing Views, 5 Fact (3 bắt buộc + 2 nâng cao `#18`, `#22`), 4 bảng `etl.*`, 7 bảng `stg.*`, 8 View `mart.*`, bộ Index + `NCCI_FactWeatherHourly` và vượt qua toàn bộ `TC01–TC11`.
 
 ---
 
